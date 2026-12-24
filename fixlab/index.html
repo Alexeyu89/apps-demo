@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#F2F2F7">
+<title>FixLab — расчёт стоимости ремонта</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#F2F2F7; --card:#FFFFFF; --ink:#1C1C1E; --muted:#8E8E93; --muted2:#AEAEB2;
+    --line:rgba(60,60,67,.12); --fill:rgba(120,120,128,.12);
+    --accent:#5856D6; --accent-2:#7D7AFF; --accent-soft:rgba(88,86,214,.12);
+    --green:#34C759; --red:#FF3B30; --amber:#FF9F0A;
+    --spring:cubic-bezier(.22,1,.36,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Arial,sans-serif;
+    background:#E5E5EA;color:var(--ink);-webkit-font-smoothing:antialiased;overflow:hidden;
+  }
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;border:none;background:none;padding:0}
+  a{text-decoration:none;color:inherit}
+
+  .app{
+    position:relative;width:100%;max-width:430px;margin:0 auto;height:100dvh;background:var(--bg);
+    overflow:hidden;display:flex;flex-direction:column;
+  }
+  @media (min-width:560px){
+    body{display:flex;align-items:center;justify-content:center;padding:24px}
+    .app{height:min(900px, calc(100vh - 48px));border-radius:46px;
+      box-shadow:0 30px 80px rgba(0,0,0,.22), 0 4px 16px rgba(0,0,0,.08);
+      border:1px solid rgba(255,255,255,.5);}
+  }
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + var(--tg-top, 0px)) 18px 8px;flex:none}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{width:34px;height:34px;border-radius:11px;flex:none;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(88,86,214,.35)}
+  .brand-name{font-weight:700;font-size:15px;letter-spacing:-.01em;line-height:1.1}
+  .brand-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .top-actions{display:flex;gap:8px}
+  .icon-btn{width:36px;height:36px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;
+    color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.06);transition:transform .18s var(--spring);position:relative}
+  .icon-btn:active{transform:scale(.9)}
+  .icon-btn svg{width:18px;height:18px}
+  .badge{position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--red);
+    color:#fff;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center}
+  .badge.show{display:flex}
+
+  .progress{height:4px;border-radius:2px;background:rgba(120,120,128,.16);margin:2px 18px 8px;overflow:hidden;flex:none;opacity:0;transition:opacity .3s}
+  .progress.on{opacity:1}
+  .progress i{display:block;height:100%;width:25%;background:var(--accent);border-radius:2px;transition:width .55s var(--spring)}
+
+  .scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 18px 40px;scroll-behavior:smooth}
+  .scroll::-webkit-scrollbar{width:0}
+
+  .anim{animation:viewIn .42s var(--spring) both}
+  @keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .anim-back{animation:viewBack .38s var(--spring) both}
+  @keyframes viewBack{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+
+  .back{display:inline-flex;align-items:center;gap:4px;font-size:15px;font-weight:600;color:var(--accent);padding:6px 2px;margin-top:2px}
+  .eyebrow{font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;margin:6px 2px 6px}
+  h1{font-size:28px;line-height:1.1;letter-spacing:-.025em;margin:0 0 8px;font-weight:800}
+  .lede{font-size:14.5px;line-height:1.42;color:var(--muted);margin:0 0 16px}
+  h2.sect{font-size:18px;letter-spacing:-.02em;margin:20px 2px 10px;font-weight:750}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 4px}
+  .chip{font-size:12px;font-weight:600;background:var(--card);border-radius:999px;padding:7px 11px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+
+  /* выбор устройства */
+  .dev-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pick-card{
+    position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;
+    background:var(--card);border-radius:20px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 20px rgba(0,0,0,.04);
+    transition:transform .22s var(--spring), box-shadow .22s;
+    animation:cardIn .45s var(--spring) both;
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+  .pick-card:active{transform:scale(.96)}
+  @media (hover:hover){.pick-card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(0,0,0,.05), 0 14px 28px rgba(0,0,0,.08)}}
+  .ico{width:42px;height:42px;border-radius:13px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;color:var(--accent);margin-bottom:8px}
+  .ico svg{width:24px;height:24px}
+  .pick-name{font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .pick-sub{font-size:12.5px;color:var(--muted);margin-top:1px}
+
+  /* список моделей */
+  .list{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 14px;border-bottom:1px solid var(--line);
+    transition:background .15s}
+  .row:last-child{border-bottom:none}
+  .row:active{background:var(--fill)}
+  .row .r-ico{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+  .row .r-ico svg{width:18px;height:18px}
+  .row .r-main{flex:1;min-width:0}
+  .row .r-name{font-size:15.5px;font-weight:600;letter-spacing:-.01em}
+  .row .r-desc{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .row .r-price{font-size:13px;font-weight:650;color:var(--accent);white-space:nowrap}
+  .row .chev{color:var(--muted2);flex:none;display:flex}
+  .row .chev svg{width:14px;height:14px}
+
+  /* результат */
+  .price-card{
+    border-radius:24px;padding:20px 18px 18px;color:#fff;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#5856D6 0%,#7D7AFF 55%,#A78BFA 100%);
+    box-shadow:0 14px 34px rgba(88,86,214,.32);
+  }
+  .price-card::after{content:"";position:absolute;right:-40px;top:-50px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.12)}
+  .pc-label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.8;font-weight:700}
+  .pc-what{font-size:15px;font-weight:600;margin-top:6px;opacity:.95}
+  .pc-price{font-size:34px;font-weight:800;letter-spacing:-.03em;margin-top:8px;line-height:1.05}
+  .pc-price small{font-size:15px;font-weight:600;opacity:.85;letter-spacing:0}
+  .pc-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;position:relative;z-index:1}
+  .pc-pill{font-size:12px;font-weight:600;background:rgba(255,255,255,.18);border-radius:999px;padding:6px 10px;backdrop-filter:blur(4px)}
+
+  .formcard{background:var(--card);border-radius:18px;padding:4px 14px;margin-top:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .field{display:block;padding:11px 0;border-bottom:1px solid var(--line)}
+  .field:last-child{border-bottom:none}
+  .field span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+  .field input{width:100%;border:none;outline:none;background:transparent;font-size:16px;letter-spacing:-.01em;padding:2px 0}
+  .field input::placeholder{color:var(--muted2)}
+  .field.err input{border-bottom:1px solid var(--red)}
+  .err-msg{display:none;margin-top:5px;color:var(--red);font-size:12px;font-style:normal;font-weight:500;line-height:1.3}
+  .field.err .err-msg{display:block}
+  .field.err{animation:shake .32s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:16px;padding:15px 18px;
+    font-size:16px;font-weight:650;letter-spacing:-.01em;transition:transform .18s var(--spring),opacity .2s}
+  .btn:active{transform:scale(.96)}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(88,86,214,.3);width:100%}
+  .btn-ghost{background:var(--fill);color:var(--ink)}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .note{font-size:12px;color:var(--muted);line-height:1.45;margin:12px 4px 0}
+  .cta-wrap{margin-top:14px}
+
+  /* готово */
+  .done{text-align:center;padding-top:26px}
+  .check{display:flex;justify-content:center;margin-bottom:12px}
+  .check svg{width:86px;height:86px}
+  .check-circle{stroke-dasharray:160;stroke-dashoffset:160;animation:draw .65s ease forwards}
+  .check-mark{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .35s .45s ease forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .done h1{font-size:28px;margin-bottom:8px}
+  .done .lede{margin:0 auto 16px;max-width:320px}
+  .sum{text-align:left;background:var(--card);border-radius:18px;padding:4px 14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .sum-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .sum-row:last-child{border-bottom:none}
+  .sum-row .r{font-weight:650;white-space:nowrap}
+  .sum-total b{font-size:20px}
+
+  /* панель заявок */
+  .overlay{position:absolute;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;
+    transform:translateY(100%);transition:transform .45s cubic-bezier(.32,.72,0,1)}
+  .overlay.open{transform:none}
+  .ov-head{display:flex;align-items:center;gap:10px;padding:16px 16px 10px;flex:none}
+  .ov-head h2{margin:0;font-size:20px;letter-spacing:-.02em;flex:1}
+  .ov-close{width:34px;height:34px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted)}
+  .ov-body{flex:1;overflow-y:auto;padding:4px 16px 24px}
+  .lead{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .lead-top{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .lead-name{font-size:16px;font-weight:700;margin-bottom:3px}
+  .lead-line{font-size:13.5px;line-height:1.5;opacity:.85}
+  .lead-line b{font-weight:650;opacity:1}
+  .lead-total{display:inline-block;margin-top:8px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px}
+  .empty{text-align:center;color:var(--muted);font-size:14px;padding:60px 20px;line-height:1.5}
+
+  .toast{position:absolute;left:50%;bottom:36px;transform:translate(-50%, 20px);background:rgba(28,28,30,.9);color:#fff;
+    font-size:13px;font-weight:600;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;
+    transition:opacity .25s, transform .35s var(--spring);z-index:50;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%, 0)}
+</style>
+<style>
+  /* ===== Apple restraint: black price card, single blue accent ===== */
+  :root{--accent:#0071e3;--accent-2:#0071e3;--accent-soft:rgba(0,113,227,.10)}
+  body{background:#E8E8ED}
+  .logo{background:#1d1d1f;box-shadow:none}
+  .price-card{background:linear-gradient(180deg,#2c2c2e 0%,#1d1d1f 100%);box-shadow:0 12px 28px rgba(0,0,0,.18)}
+  .price-card::after{display:none}
+  .btn-primary{background:#0071e3;box-shadow:none}
+  .btn{transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+  .btn:active{transform:scale(.955)}
+  .icon-btn{box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .row .r-ico{background:rgba(0,113,227,.10);color:#0071e3}
+  .chip{box-shadow:0 0 0 .5px rgba(0,0,0,.06)}
+  .pick-card,.list{box-shadow:0 0 0 .5px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.04)}
+  .pc-pill{background:rgba(255,255,255,.14)}
+</style>
+<style>
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-regular-webfont.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-medium-webfont.woff2") format("woff2");font-weight:500;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-semibold-webfont.woff2") format("woff2");font-weight:600;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-bold-webfont.woff2") format("woff2");font-weight:700;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-heavy-webfont.woff2") format("woff2");font-weight:800;font-display:swap}
+  @font-face{font-family:"SF Pro Text";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscotext-regular-webfont.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"SF Pro Text";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscotext-medium-webfont.woff2") format("woff2");font-weight:500;font-display:swap}
+  @font-face{font-family:"SF Pro Text";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscotext-semibold-webfont.woff2") format("woff2");font-weight:600;font-display:swap}
+  body,button,input,textarea{font-family:"SF Pro Text","Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif}
+  h1,h2,h3,.title,.brand-name,.pc-price,.pc-what,.pick-name,.sheet-title{font-family:"SF Pro Display","SF Pro Text","Inter",-apple-system,"Segoe UI",sans-serif}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">F</div>
+      <div>
+        <div class="brand-name">FixLab</div>
+        <div class="brand-sub">Ремонт техники · Минск</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="leadsBtn" aria-label="Заявки">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l2.2-7h11.6L20 13"/><path d="M4 13v5h16v-5"/><path d="M4 13h4l1 2h6l1-2h4"/></svg>
+        <span class="badge" id="leadsBadge">0</span>
+      </button>
+      <a class="icon-btn" href="tel:+375291234567" aria-label="Позвонить">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <div class="progress" id="progress"><i id="progBar"></i></div>
+
+  <main class="scroll" id="scroll"><div id="stage"></div></main>
+
+  <div class="overlay" id="leadsOverlay">
+    <div class="ov-head">
+      <h2>Заявки</h2>
+      <button class="ov-close" id="leadsClose">✕</button>
+    </div>
+    <div class="ov-body" id="leadsBody"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ================================================================
+   НАСТРОЙКИ БИЗНЕСА — меняется под любого клиента
+   ================================================================ */
+const BUSINESS = {
+  name: "FixLab",
+  city: "Минск",
+  phoneHuman: "+375 29 123-45-67",
+  phoneHref: "tel:+375291234567",
+  telegram: "https://t.me/fixlab",
+  hours: "Ежедневно 9:00–21:00",
+  warranty: "Гарантия до 6 месяцев",
+  diagnosis: "Бесплатная диагностика",
+  address: "ул. Притыцкого, 90 (м. Каменная Горка)"
+};
+const INTEGRATION = { endpoint: "" };
+
+/* ================================================================
+   ДАННЫЕ: устройства × модели × поломки
+   ================================================================ */
+const ICONS = {
+  phone:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.5 5h3"/><path d="M10 18.5h4"/></svg>`,
+  laptop:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4.5" width="15" height="10.5" rx="2"/><path d="M2.5 18.5h19l-1.4-3.5H3.9z"/></svg>`,
+  tablet:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.4"/><path d="M12 18.5h.01"/></svg>`,
+  dots:`<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`,
+  chev:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`,
+  screen:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M11 6l2 2.5-2 2 2.5 2.5M14.5 9.5L13 11"/></svg>`,
+  battery:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="16" height="8" rx="2"/><path d="M21.5 11v2"/><path d="M7 11v2M11 11v2M15 11v2"/></svg>`,
+  glass:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M9 15l3-4 2.5 2 1.5-3"/></svg>`,
+  bolt:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L5 13.5h5.5l-1 8L18 10.5h-5.5l.5-8z"/></svg>`,
+  camera:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg>`,
+  speaker:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5l5 4v-13l-5 4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.5 6.5a7.8 7.8 0 0 1 0 11"/></svg>`,
+  drop:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 10.5A6 6 0 0 1 6 13.5C6 9.5 12 3 12 3z"/></svg>`,
+  power:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.5 6.5a8 8 0 1 0 11 0"/></svg>`,
+  back:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M9.5 6h5M9.5 9h5"/></svg>`,
+  gear:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.6 6l1.8 1.6M17.6 16.4L19.4 18M2.8 12h2.4M18.8 12h2.4M4.6 18l1.8-1.6M17.6 7.6L19.4 6"/></svg>`,
+  wrench:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4.5 4.5 0 0 0 5.6 5.9L21 21l-3 .5L9.6 13A4.5 4.5 0 0 1 4 6.5l2.8 2.8 2.3-.6.6-2.3z"/></svg>`
+};
+
+const CATEGORIES = [
+  { id:"iphone",   name:"iPhone",          icon:"phone",  sub:"все модели" },
+  { id:"samsung",  name:"Samsung",         icon:"phone",  sub:"Galaxy A / S / Z" },
+  { id:"xiaomi",   name:"Xiaomi / Redmi",  icon:"phone",  sub:"и POCO" },
+  { id:"macbook",  name:"MacBook",         icon:"laptop", sub:"Air / Pro" },
+  { id:"notebook", name:"Ноутбук",         icon:"laptop", sub:"Windows" },
+  { id:"ipad",     name:"iPad / планшет",  icon:"tablet", sub:"все модели" },
+  { id:"other",    name:"Другое",          icon:"dots",   sub:"часы, наушники…" }
+];
+
+const MODELS = {
+  iphone: [
+    { id:"ip78",  name:"iPhone 7 / 8 / SE",   mult:0.7 },
+    { id:"ipx",   name:"iPhone X / XR / XS",  mult:0.85 },
+    { id:"ip11",  name:"iPhone 11 / 11 Pro",  mult:1.0 },
+    { id:"ip12",  name:"iPhone 12 / 12 Pro",  mult:1.15 },
+    { id:"ip13",  name:"iPhone 13 / 14",      mult:1.35 },
+    { id:"ip15",  name:"iPhone 15 / 16",      mult:1.6 },
+    { id:"ipunk", name:"Не знаю модель",      mult:1.0 }
+  ],
+  samsung: [
+    { id:"sga",  name:"Galaxy A (бюджетные)", mult:0.55 },
+    { id:"sgs",  name:"Galaxy S (флагманы)",  mult:1.2 },
+    { id:"sgz",  name:"Galaxy Z Fold / Flip", mult:1.8 }
+  ],
+  xiaomi: [
+    { id:"redmi", name:"Redmi",          mult:0.5 },
+    { id:"xmipo", name:"Xiaomi / POCO",  mult:0.7 }
+  ],
+  macbook: [
+    { id:"mba",  name:"MacBook Air",  mult:1.6 },
+    { id:"mbp",  name:"MacBook Pro",  mult:1.9 }
+  ],
+  notebook: [
+    { id:"win",  name:"Windows-ноутбук", mult:0.8 }
+  ],
+  ipad: [
+    { id:"ipad",    name:"iPad",              mult:0.9 },
+    { id:"ipadpro", name:"iPad Air / Pro",    mult:1.3 }
+  ],
+  other: [
+    { id:"otherdev", name:"Другое устройство", mult:0.8 }
+  ]
+};
+
+const PROBLEMS = [
+  { id:"screen",   name:"Разбит экран",            desc:"Замена дисплейного модуля",           base:150, time:"30–60 мин",   icon:"screen",  kw:["экран","дисплей","разбит"] },
+  { id:"battery",  name:"Быстро садится батарея",  desc:"Замена аккумулятора",                 base:55,  time:"20–40 мин",   icon:"battery", kw:["батаре","аккумул"] },
+  { id:"glass",    name:"Треснуло стекло",         desc:"Дисплей цел — меняем только стекло",  base:90,  time:"от 2 часов",  icon:"glass",   kw:["стекл"] },
+  { id:"charge",   name:"Не заряжается",           desc:"Разъём зарядки, гнездо, шлейф",       base:45,  time:"30–60 мин",   icon:"bolt",    kw:["заряд","гнезд","разъём"] },
+  { id:"camera",   name:"Проблемы с камерой",      desc:"Не фокусируется или тёмный кадр",     base:70,  time:"30–60 мин",   icon:"camera",  kw:["камер"] },
+  { id:"speaker",  name:"Динамик / микрофон",      desc:"Не слышно или вас не слышно",         base:50,  time:"30–60 мин",   icon:"speaker", kw:["динамик","микрофон","звук"] },
+  { id:"water",    name:"Попала вода",             desc:"Чистка платы и диагностика",          base:70,  time:"диагностика", icon:"drop",    kw:["вода","утоп"] },
+  { id:"power",    name:"Не включается",           desc:"Не реагирует на кнопку и зарядку",    base:80,  time:"диагностика", icon:"power",   kw:["не включ","выключ"] },
+  { id:"back",     name:"Задняя крышка",           desc:"Разбита или отслоилась",              base:80,  time:"1–2 часа",    icon:"back",    kw:["крышк","задн"] },
+  { id:"software", name:"Тормозит / зависает",     desc:"Настройка, прошивка, чистка",         base:25,  time:"30–60 мин",   icon:"gear",    kw:["тормоз","завис","прошив","глюч"] },
+  { id:"other",    name:"Другое",                  desc:"Опишем мастеру — он скажет точно",    base:0,   time:"диагностика", icon:"wrench",  kw:["друг"] }
+];
+
+/* ================================================================
+   ЛОГИКА (менять не нужно)
+   ================================================================ */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const state = { step:"device", cat:null, model:null, problem:null, name:"", phone:"" };
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+try {
+  if (tg) {
+    tg.ready(); tg.expand();
+    try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){}
+    try { tg.setHeaderColor && tg.setHeaderColor("#F2F2F7"); tg.setBackgroundColor && tg.setBackgroundColor("#F2F2F7"); } catch(e){}
+    try { tg.setBottomBarColor && tg.setBottomBarColor("#F2F2F7"); } catch(e){}
+    try { if (tg.isVersionAtLeast && tg.isVersionAtLeast("8.0")) tg.requestFullscreen && tg.requestFullscreen(); } catch(e){}
+    const addSafe = () => {
+      try {
+        const sa = tg.safeAreaInset || {}, csa = tg.contentSafeAreaInset || {};
+        document.documentElement.style.setProperty("--tg-top", ((sa.top || 0) + (csa.top || 0)) + "px");
+        document.documentElement.style.setProperty("--tg-bottom", ((sa.bottom || 0) + (csa.bottom || 0)) + "px");
+      } catch(e){}
+    };
+    addSafe();
+    tg.onEvent && tg.onEvent("safeAreaChanged", addSafe);
+    tg.onEvent && tg.onEvent("contentSafeAreaChanged", addSafe);
+    tg.onEvent && tg.onEvent("backButtonClicked", () => { try { window.__onBack && window.__onBack(); } catch(e){} });
+  }
+} catch(e){}
+
+function syncTgBack(){
+  if (!tg || !tg.BackButton) return;
+  try {
+    if (state.step === "model" || state.step === "problem" || state.step === "result") tg.BackButton.show();
+    else tg.BackButton.hide();
+  } catch(e){}
+}
+window.__onBack = function(){
+  haptic("light");
+  if (state.step === "model") state.step = "device";
+  else if (state.step === "problem") state.step = "model";
+  else if (state.step === "result") state.step = "problem";
+  else return;
+  render({ back:true });
+};
+function haptic(t){ try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(t || "light"); } catch(e){} }
+
+const store = (() => {
+  const k = "fixlab_leads_v1";
+  return {
+    all(){ try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch(e){ return []; } },
+    save(l){ const a = this.all(); a.unshift(l); try { localStorage.setItem(k, JSON.stringify(a.slice(0,100))); } catch(e){} return a; }
+  };
+})();
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+
+function findCat(id){ return CATEGORIES.find(c => c.id === id); }
+function findModel(catId, id){ return (MODELS[catId] || []).find(m => m.id === id); }
+function findProblem(id){ return PROBLEMS.find(p => p.id === id); }
+
+function priceFor(){
+  if (!state.problem || !state.model) return null;
+  const base = state.problem.base;
+  if (!base) return null;
+  const raw = base * state.model.mult;
+  const low = Math.max(5, Math.round(raw / 5) * 5);
+  const high = Math.round((raw * 1.25) / 5) * 5;
+  return { low, high };
+}
+
+const fmt = n => String(n);
+const priceText = () => {
+  const p = priceFor();
+  if (!p) return "после диагностики";
+  return "от " + p.low + " до " + p.high + " BYN";
+};
+
+/* ---------- шаги ---------- */
+function progressOn(on, frac){
+  $("#progress").classList.toggle("on", on);
+  if (frac) $("#progBar").style.width = Math.round(frac * 100) + "%";
+}
+
+function render(opts){
+  opts = opts || {};
+  const st = $("#stage");
+  const step = state.step;
+  let html = "";
+  if (step === "device"){
+    progressOn(true, 0.25);
+    html = `
+      <div class="eyebrow anim">Шаг 1 из 4</div>
+      <h1 class="anim" style="animation-delay:.03s">Что ремонтируем?</h1>
+      <p class="lede anim" style="animation-delay:.06s">Выберите устройство — покажем примерную стоимость ремонта за 30 секунд.</p>
+      <div class="dev-grid">
+        ${CATEGORIES.map((c, i) => `
+          <button class="pick-card" data-cat="${c.id}" style="animation-delay:${0.06 + i*0.04}s">
+            <span class="ico">${ICONS[c.icon] || ""}</span>
+            <span class="pick-name">${esc(c.name)}</span>
+            <span class="pick-sub">${esc(c.sub || "")}</span>
+          </button>`).join("")}
+      </div>
+      <div class="chips anim" style="animation-delay:.3s">
+        <span class="chip">${esc(BUSINESS.diagnosis)}</span>
+        <span class="chip">${esc(BUSINESS.warranty)}</span>
+        <span class="chip">Ремонт от 30 минут</span>
+      </div>
+      <p class="note">${esc(BUSINESS.hours)} · ${esc(BUSINESS.address)}</p>`;
+  } else if (step === "model"){
+    progressOn(true, 0.5);
+    const cat = findCat(state.cat);
+    html = `
+      <button class="back" data-back="device">‹ Назад</button>
+      <div class="eyebrow anim">Шаг 2 из 4</div>
+      <h1 class="anim" style="animation-delay:.03s">${esc(cat.name)}: какая модель?</h1>
+      <p class="lede anim" style="animation-delay:.06s">Не знаете точно — выберите «Не знаю модель», мастер уточнит.</p>
+      <div class="list" style="animation-delay:.08s">
+        ${(MODELS[cat.id] || []).map((m, i) => `
+          <button class="row" data-model="${m.id}">
+            <span class="r-ico">${ICONS[cat.icon] || ""}</span>
+            <span class="r-main"><span class="r-name">${esc(m.name)}</span></span>
+            <span class="chev">${ICONS.chev}</span>
+          </button>`).join("")}
+      </div>`;
+  } else if (step === "problem"){
+    progressOn(true, 0.75);
+    html = `
+      <button class="back" data-back="model">‹ Назад</button>
+      <div class="eyebrow anim">Шаг 3 из 4</div>
+      <h1 class="anim" style="animation-delay:.03s">Что случилось?</h1>
+      <p class="lede anim" style="animation-delay:.06s">${esc(state.model.name)} · выберите неисправность</p>
+      <div class="list">
+        ${PROBLEMS.map((p, i) => {
+          let hint = "";
+          if (p.base){ const low = Math.round((p.base * state.model.mult) / 5) * 5; hint = "от " + low + " BYN"; } else hint = "диагностика";
+          return `<button class="row" data-problem="${p.id}">
+            <span class="r-ico">${ICONS[p.icon] || ""}</span>
+            <span class="r-main"><span class="r-name">${esc(p.name)}</span><span class="r-desc">${esc(p.desc)}</span></span>
+            <span class="r-price">${esc(hint)}</span>
+            <span class="chev">${ICONS.chev}</span>
+          </button>`;
+        }).join("")}
+      </div>`;
+  } else if (step === "result"){
+    progressOn(true, 1);
+    const cat = findCat(state.cat), p = state.problem, pr = priceFor();
+    const priceLine = pr ? `от ${pr.low} <small>до ${pr.high} BYN</small>` : `Цена <small>после диагностики</small>`;
+    html = `
+      <button class="back" data-back="problem">‹ Назад</button>
+      <div class="eyebrow anim">Шаг 4 из 4 · Расчёт</div>
+      <div class="price-card anim" style="animation-delay:.03s">
+        <div class="pc-label">Примерная стоимость</div>
+        <div class="pc-what">${esc(cat.name)} · ${esc(state.model.name)} · ${esc(p.name)}</div>
+        <div class="pc-price" id="pcPrice">${priceLine}</div>
+        <div class="pc-pills">
+          <span class="pc-pill">⏱ ${esc(p.time)}</span>
+          <span class="pc-pill">🛡 ${esc(BUSINESS.warranty)}</span>
+          <span class="pc-pill">Диагностика 0 BYN</span>
+        </div>
+      </div>
+      <div class="eyebrow" style="margin-top:18px">Оставить заявку</div>
+      <div class="formcard">
+        <label class="field" id="fName"><span>Имя</span><input id="inName" placeholder="Как к вам обращаться" maxlength="40" autocomplete="name"><em class="err-msg" id="eName"></em></label>
+        <label class="field" id="fPhone"><span>Телефон</span><input id="inPhone" type="tel" inputmode="tel" placeholder="+375 29 123-45-67" maxlength="19" autocomplete="tel"><em class="err-msg" id="ePhone"></em></label>
+      </div>
+      <div class="cta-wrap"><button class="btn btn-primary" id="submitBtn">Записаться на ремонт</button></div>
+      <p class="note">Точную цену мастер подтвердит после бесплатной диагностики. Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</p>`;
+  } else if (step === "done"){
+    progressOn(false);
+    const lead = state.lastLead || {};
+    html = `
+      <div class="done">
+        <div class="check">
+          <svg viewBox="0 0 52 52">
+            <circle class="check-circle" cx="26" cy="26" r="24" fill="none" stroke="var(--green)" stroke-width="2.6"/>
+            <path class="check-mark" d="M15 27l7 7 15-16" fill="none" stroke="var(--green)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1>Заявка принята</h1>
+        <p class="lede">${esc(lead.name || "")}, мастер FixLab перезвонит в течение 15 минут в рабочее время (${esc(BUSINESS.hours)}) — уточнит детали и подтвердит цену.</p>
+        <div class="sum">
+          <div class="sum-row"><span>Устройство</span><span class="r">${esc(lead.model || "")}</span></div>
+          <div class="sum-row"><span>Поломка</span><span class="r">${esc(lead.problem || "")}</span></div>
+          <div class="sum-row sum-total"><span>Стоимость</span><span class="r"><b>${esc(lead.price || "")}</b></span></div>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="${BUSINESS.phoneHref}">Позвонить</a>
+          <a class="btn btn-ghost" href="${BUSINESS.telegram}" target="_blank" rel="noopener">Telegram</a>
+        </div>
+        <button class="btn btn-ghost" id="againBtn" style="width:100%;margin-top:8px">Посчитать ещё одно устройство</button>
+      </div>`;
+  }
+  st.innerHTML = html;
+  $("#scroll").scrollTop = 0;
+  if (opts.back) { st.firstElementChild && st.firstElementChild.classList.add("anim-back"); }
+
+  if (step === "result") {
+    bindResult();
+  }
+  syncTgBack();
+}
+
+/* ---------- события ---------- */
+$("#stage").addEventListener("click", e => {
+  const catBtn = e.target.closest("[data-cat]");
+  if (catBtn){
+    state.cat = catBtn.dataset.cat;
+    state.model = null; state.problem = null;
+    state.step = "model"; haptic("light");
+    render(); return;
+  }
+  const modelBtn = e.target.closest("[data-model]");
+  if (modelBtn){
+    state.model = findModel(state.cat, modelBtn.dataset.model);
+    state.step = "problem"; haptic("light");
+    render(); return;
+  }
+  const probBtn = e.target.closest("[data-problem]");
+  if (probBtn){
+    state.problem = findProblem(probBtn.dataset.problem);
+    state.step = "result"; haptic("medium");
+    render(); return;
+  }
+  const back = e.target.closest("[data-back]");
+  if (back){
+    haptic("light");
+    const to = back.dataset.back;
+    if (to === "device"){ state.step = "device"; }
+    else if (to === "model"){ state.step = "model"; }
+    else if (to === "problem"){ state.step = "problem"; }
+    render({ back:true });
+    return;
+  }
+  if (e.target.closest("#againBtn")){
+    state.cat = null; state.model = null; state.problem = null;
+    state.step = "device"; haptic("light"); render(); return;
+  }
+});
+
+/* ---------- телефон ---------- */
+function formatPhone(raw){
+  let d = String(raw).replace(/\D/g, "");
+  if (!d) return "";
+  if (d.startsWith("375")) { /* ok */ }
+  else if (d.startsWith("80")) d = "375" + d.slice(2);
+  else if (d[0] !== "8") d = "375" + d;
+  else return "+8";
+  d = d.slice(0, 12);
+  const r = d.slice(3);
+  let out = "+375";
+  if (r.length) out += " " + r.slice(0, 2);
+  if (r.length > 2) out += " " + r.slice(2, 5);
+  if (r.length > 5) out += "-" + r.slice(5, 7);
+  if (r.length > 7) out += "-" + r.slice(7, 9);
+  return out;
+}
+function normalizePhone(raw){
+  let d = String(raw).replace(/\D/g, "");
+  if (d.startsWith("80")) d = "375" + d.slice(2);
+  else if (d.length === 9) d = "375" + d;
+  if (!d.startsWith("375") || d.length !== 12) return "";
+  if (!["25","29","33","44"].includes(d.slice(3,5))) return "";
+  return "+" + d;
+}
+function validate(name, phone){
+  const e = {};
+  if (name.trim().length < 2) e.name = "Напишите имя";
+  else if (!/[A-Za-zА-Яа-яЁё]/.test(name)) e.name = "Имя должно содержать буквы";
+  if (!phone.trim()) e.phone = "Укажите телефон";
+  else if (!normalizePhone(phone)) e.phone = "Формат: +375 29 123-45-67 (коды 25, 29, 33, 44)";
+  return e;
+}
+const FIELD_MAP = { name:["#fName","#eName","#inName"], phone:["#fPhone","#ePhone","#inPhone"] };
+function paintErrors(errs, only){
+  (only ? [only] : Object.keys(FIELD_MAP)).forEach(k => {
+    const [f, e] = FIELD_MAP[k];
+    const msg = errs[k] || "";
+    $(f).classList.toggle("err", !!msg);
+    $(e).textContent = msg;
+  });
+}
+
+function bindResult(){
+  const nameI = $("#inName"), phoneI = $("#inPhone");
+  nameI.value = state.name || ""; phoneI.value = state.phone || "";
+  let leadSaved = false;
+
+  function live(k){
+    const box = $(FIELD_MAP[k][0]);
+    if (!box.classList.contains("err")) return;
+    const errs = validate(nameI.value, phoneI.value);
+    paintErrors(errs, k);
+  }
+  nameI.addEventListener("input", () => { state.name = nameI.value; live("name"); });
+  phoneI.addEventListener("input", () => { phoneI.value = formatPhone(phoneI.value); state.phone = phoneI.value; live("phone"); });
+  phoneI.addEventListener("blur", () => { phoneI.value = formatPhone(phoneI.value); state.phone = phoneI.value; if (phoneI.value.trim()) paintErrors(validate(nameI.value, phoneI.value), "phone"); });
+
+  window.__submit = () => {
+    if (leadSaved) return;
+    const errs = validate(nameI.value, phoneI.value);
+    paintErrors(errs);
+    if (Object.keys(errs).length){
+      toast("Проверьте выделенные поля"); haptic("light");
+      const k = Object.keys(errs)[0];
+      const el = $(FIELD_MAP[k][2]); if (el) el.focus();
+      return;
+    }
+    const cat = findCat(state.cat), pr = priceFor();
+    const lead = {
+      name: nameI.value.trim(), phone: phoneI.value.trim(),
+      phoneNorm: normalizePhone(phoneI.value),
+      device: cat.name, model: state.model.name,
+      problem: state.problem.name,
+      price: pr ? ("от " + pr.low + " до " + pr.high + " BYN") : "после диагностики",
+      createdAt: new Date().toISOString()
+    };
+    leadSaved = true;
+    state.lastLead = lead;
+    const a = store.save(lead);
+    updateLeadsBadge(a.length);
+    haptic("medium");
+    state.step = "done";
+    render();
+  };
+}
+
+/* submit handler — объявлен через делегирование, поэтому вызовем сохранённую функцию */
+$("#stage").addEventListener("click", e => {
+  if (e.target.closest("#submitBtn") && typeof window.__submit === "function") window.__submit();
+});
+
+/* ---------- заявки (демо) ---------- */
+function updateLeadsBadge(n){
+  const b = $("#leadsBadge");
+  b.textContent = n > 99 ? "99+" : n;
+  b.classList.toggle("show", n > 0);
+}
+function renderLeads(){
+  const leads = store.all();
+  const body = $("#leadsBody");
+  if (!leads.length){
+    body.innerHTML = `<div class="empty">Пока пусто.<br>Оформите тестовую заявку — она появится здесь так, как её увидит мастер.</div>`;
+    return;
+  }
+  body.innerHTML = leads.map(l => {
+    const d = new Date(l.createdAt);
+    const time = isNaN(d) ? "" : d.toLocaleString("ru-RU", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
+    return `<div class="lead">
+      <div class="lead-top"><span>${time}</span><span>Telegram Mini App</span></div>
+      <div class="lead-name">${esc(l.name || "—")}</div>
+      <div class="lead-line">📞 <b>${esc(l.phoneNorm || l.phone || "—")}</b></div>
+      <div class="lead-line">📱 ${esc(l.model || "—")} · ${esc(l.problem || "—")}</div>
+      <span class="lead-total">${esc(l.price || "—")}</span>
+    </div>`;
+  }).join("");
+}
+$("#leadsBtn").addEventListener("click", () => { renderLeads(); $("#leadsOverlay").classList.add("open"); haptic("light"); });
+$("#leadsClose").addEventListener("click", () => $("#leadsOverlay").classList.remove("open"));
+
+/* ---------- тост ---------- */
+let toastTimer = null;
+function toast(text){
+  const t = $("#toast"); t.textContent = text; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+/* ---------- старт ---------- */
+render();
+updateLeadsBadge(store.all().length);
+</script>
+</body>
+</html>

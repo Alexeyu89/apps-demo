@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>УМКА — AI-администратор (демо)</title>
+<style>
+  :root{
+    --bg:#e9edf2;
+    --card:#ffffff;
+    --ink:#0f1419;
+    --muted:#8a9199;
+    --line:#e6e8eb;
+    --brand1:#7c3aed;
+    --brand2:#db2777;
+    --ok:#16a34a;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--ink);
+  }
+  .stage{
+    display:flex;flex-direction:column;align-items:center;gap:14px;
+    padding:18px;
+  }
+  .caption{font-size:13px;color:#6b7280;text-align:center;max-width:420px;line-height:1.45}
+  .caption b{color:#111}
+
+  .phone{
+    width:420px;height:860px;max-height:calc(100vh - 36px);
+    background:var(--card);
+    border-radius:30px;
+    box-shadow:0 24px 60px rgba(15,20,25,.18), 0 2px 8px rgba(15,20,25,.08);
+    overflow:hidden;
+    display:flex;flex-direction:column;
+    position:relative;
+  }
+  @media (max-width:520px){
+    body{align-items:stretch}
+    .stage{padding:0;gap:0}
+    .caption{display:none}
+    .phone{width:100%;height:100dvh;max-height:none;border-radius:0;box-shadow:none}
+  }
+
+  /* header */
+  header{
+    display:flex;align-items:center;gap:10px;
+    padding:12px 12px 10px;
+    border-bottom:1px solid var(--line);
+    background:#fff;
+    position:relative;z-index:5;
+  }
+  .avatar{
+    width:40px;height:40px;border-radius:50%;
+    background:linear-gradient(135deg,var(--brand1),var(--brand2));
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:16px;letter-spacing:.5px;
+    flex:none;
+  }
+  .who{flex:1;min-width:0}
+  .who .name{font-weight:650;font-size:15px;line-height:1.1}
+  .who .status{font-size:12px;color:var(--ok);display:flex;align-items:center;gap:5px;margin-top:3px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+  .hbtn{
+    border:1px solid var(--line);background:#fff;color:#374151;
+    font-size:12px;font-weight:600;padding:7px 10px;border-radius:10px;cursor:pointer;
+    white-space:nowrap;
+  }
+  .hbtn:hover{background:#f7f8fa}
+  .hbtn.ghost{border-color:transparent;font-size:17px;padding:6px 8px}
+
+  /* chat */
+  #chat{
+    flex:1;overflow-y:auto;padding:16px 12px 8px;
+    display:flex;flex-direction:column;gap:2px;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(124,58,237,.05), transparent 45%),
+      radial-gradient(circle at 90% 30%, rgba(219,39,119,.05), transparent 40%);
+    scroll-behavior:smooth;
+  }
+  .row{display:flex;margin:5px 0;animation:pop .22s ease-out}
+  .row.out{justify-content:flex-end}
+  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+
+  .bubble{
+    max-width:80%;padding:10px 13px;border-radius:var(--radius);
+    font-size:14.5px;line-height:1.42;white-space:pre-line;word-wrap:break-word;
+  }
+  .row.in .bubble{background:#f1f2f4;color:#111;border-bottom-left-radius:7px}
+  .row.out .bubble{background:linear-gradient(135deg,var(--brand1),var(--brand2));color:#fff;border-bottom-right-radius:7px}
+  .bubble .meta{display:block;font-size:10.5px;opacity:.55;margin-top:5px;text-align:right}
+
+  .sys{
+    align-self:center;background:rgba(15,20,25,.06);color:#55606b;
+    font-size:11.5px;padding:5px 12px;border-radius:999px;margin:10px 0;
+    max-width:90%;text-align:center;line-height:1.35;
+  }
+
+  .typing{display:flex;gap:4px;align-items:center;padding:12px 14px}
+  .typing i{width:7px;height:7px;border-radius:50%;background:#b6bcc4;display:block;animation:blink 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.18s}
+  .typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+
+  /* chips */
+  #chips{
+    display:flex;gap:8px;padding:8px 12px 2px;overflow-x:auto;
+    scrollbar-width:none;background:#fff;
+  }
+  #chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none;border:1px solid #d7dbe0;background:#fff;color:#2b3138;
+    padding:8px 13px;border-radius:999px;font-size:13px;cursor:pointer;
+    transition:.15s;
+  }
+  .chip:hover{border-color:var(--brand1);color:var(--brand1);background:#faf7ff}
+
+  /* composer */
+  form#composer{
+    display:flex;gap:8px;align-items:center;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);background:#fff;
+  }
+  #input{
+    flex:1;border:1px solid var(--line);background:#f7f8fa;
+    border-radius:999px;padding:12px 16px;font-size:14.5px;outline:none;
+    min-width:0;
+  }
+  #input:focus{border-color:#c9b6f7;background:#fff}
+  #send{
+    width:42px;height:42px;border:none;border-radius:50%;flex:none;
+    background:linear-gradient(135deg,var(--brand1),var(--brand2));
+    color:#fff;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+  #send:active{transform:scale(.95)}
+
+  /* overlays */
+  .overlay{
+    position:absolute;inset:0;background:#fff;z-index:20;
+    display:none;flex-direction:column;
+  }
+  .overlay.open{display:flex}
+  .ov-head{
+    display:flex;align-items:center;gap:10px;padding:14px 14px;
+    border-bottom:1px solid var(--line);
+  }
+  .ov-head h2{font-size:16px;margin:0;flex:1}
+  .ov-body{flex:1;overflow-y:auto;padding:14px}
+  .close{
+    border:none;background:#f1f2f4;width:32px;height:32px;border-radius:50%;
+    font-size:16px;cursor:pointer;color:#333;
+  }
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .stat{background:#f7f8fa;border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:20px;line-height:1.1}
+  .stat span{font-size:11px;color:var(--muted)}
+
+  .lead{
+    border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;
+    background:#fff;
+  }
+  .lead .t{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .lead .n{font-weight:650;font-size:15px;margin-bottom:4px}
+  .lead .row2{font-size:13px;color:#374151;line-height:1.55}
+  .lead .row2 b{color:#111}
+  .pill{display:inline-block;background:#f3e8ff;color:#6b21a8;font-size:11px;padding:3px 8px;border-radius:999px;margin-top:8px;font-weight:600}
+  .empty{color:var(--muted);font-size:13.5px;text-align:center;padding:40px 10px;line-height:1.5}
+
+  .script ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.65;color:#374151}
+  .script li{margin-bottom:10px}
+  .script .q{display:block;color:#6b21a8;font-weight:600;margin-top:2px}
+  .note{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.5;border-top:1px solid var(--line);padding-top:12px}
+</style>
+<style>
+  /* ===== Apple restraint: blue accent, no purple gradients ===== */
+  :root{--brand1:#0A84FF;--brand2:#0A84FF}
+  body{background:#F5F5F7}
+  #chat{background:#fff}
+  .avatar{background:#0A84FF}
+  .chip:hover{border-color:#0A84FF;color:#0A84FF;background:#F5F9FF}
+  .script .q{color:#0071e3}
+  .lead .pill{background:#EAF3FF;color:#0071e3}
+  .row{animation:pop .34s cubic-bezier(.34,1.56,.64,1)}
+  .chip,.hbtn,#send{transition:transform .28s cubic-bezier(.34,1.56,.64,1), background .2s, border-color .2s, color .2s}
+  .chip:active,.hbtn:active{transform:scale(.94)}
+  #send:active{transform:scale(.88)}
+  .sys{background:#F2F2F7;color:#6e6e73}
+</style>
+<style>
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-regular-webfont.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-medium-webfont.woff2") format("woff2");font-weight:500;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-semibold-webfont.woff2") format("woff2");font-weight:600;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-bold-webfont.woff2") format("woff2");font-weight:700;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-heavy-webfont.woff2") format("woff2");font-weight:800;font-display:swap}
+  @font-face{font-family:"SF Pro Text";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscotext-regular-webfont.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"SF Pro Text";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscotext-medium-webfont.woff2") format("woff2");font-weight:500;font-display:swap}
+  @font-face{font-family:"SF Pro Text";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscotext-semibold-webfont.woff2") format("woff2");font-weight:600;font-display:swap}
+  body,button,input,textarea{font-family:"SF Pro Text","Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif}
+  h1,h2,h3,.who .name,.sheet-title,.name,.logo,.stat b{font-family:"SF Pro Display","SF Pro Text","Inter",-apple-system,"Segoe UI",sans-serif}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function(){
+  try {
+    var tg = window.Telegram && window.Telegram.WebApp; if (!tg) return;
+    tg.ready(); tg.expand();
+    try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){}
+    try { tg.setHeaderColor && tg.setHeaderColor("#ffffff"); tg.setBackgroundColor && tg.setBackgroundColor("#F2F2F7"); } catch(e){}
+    try { tg.setBottomBarColor && tg.setBottomBarColor("#ffffff"); } catch(e){}
+    try { if (tg.isVersionAtLeast && tg.isVersionAtLeast("8.0")) tg.requestFullscreen && tg.requestFullscreen(); } catch(e){}
+    var addSafe = function(){
+      try {
+        var sa = tg.safeAreaInset || {}, csa = tg.contentSafeAreaInset || {};
+        document.documentElement.style.setProperty("--tg-top", ((sa.top||0)+(csa.top||0)) + "px");
+        document.documentElement.style.setProperty("--tg-bottom", ((sa.bottom||0)+(csa.bottom||0)) + "px");
+      } catch(e){}
+    };
+    addSafe();
+    tg.onEvent && tg.onEvent("safeAreaChanged", addSafe);
+    tg.onEvent && tg.onEvent("contentSafeAreaChanged", addSafe);
+  } catch(e){}
+})();
+</script>
+</head>
+<body>
+
+<div class="stage">
+  <div class="caption"><b>Демо.</b> Так выглядит администратор, который отвечает в директе и сам записывает на пробное. Нажмите «Заявки» — увидите, что получает владелец.</div>
+
+  <div class="phone">
+    <header>
+      <div class="avatar">У</div>
+      <div class="who">
+        <div class="name">Центр «УМКА»</div>
+        <div class="status"><span class="dot"></span>онлайн · отвечаем сразу</div>
+      </div>
+      <button class="hbtn" id="btnScript">Сценарий</button>
+      <button class="hbtn" id="btnLeads">Заявки</button>
+      <button class="hbtn ghost" id="btnReset" title="Сбросить">↺</button>
+    </header>
+
+    <main id="chat"></main>
+
+    <div id="chips"></div>
+
+    <form id="composer" autocomplete="off">
+      <input id="input" placeholder="Напишите сообщение…" aria-label="Сообщение">
+      <button id="send" type="submit" aria-label="Отправить">➤</button>
+    </form>
+
+    <!-- leads overlay -->
+    <div class="overlay" id="leads">
+      <div class="ov-head">
+        <h2>Заявки из директа</h2>
+        <button class="close" data-close="leads">✕</button>
+      </div>
+      <div class="ov-body" id="leadsBody"></div>
+    </div>
+
+    <!-- script overlay -->
+    <div class="overlay" id="script">
+      <div class="ov-head">
+        <h2>Сценарий демо (2 минуты)</h2>
+        <button class="close" data-close="script">✕</button>
+      </div>
+      <div class="ov-body script">
+        <ol>
+          <li>Откройте чат и напишите: <span class="q">«Здравствуйте, сколько стоит?»</span> — покажите, что бот отвечает по прайсу, а не «сейчас уточню».</li>
+          <li>Спросите: <span class="q">«Ребёнку 4 года, что подойдёт?»</span> — бот сам подбирает программу по возрасту.</li>
+          <li>Спросите: <span class="q">«А если у ребёнка задержка речи?»</span> — покажите ограничитель: бот не лезет в диагностику, а зовёт на консультацию.</li>
+          <li>Напишите: <span class="q">«Хочу записаться»</span> — пройдите запись до конца.</li>
+          <li>Нажмите <b>«Заявки»</b> — вот заявка с именем, телефоном, возрастом и программой.</li>
+          <li>Фраза для владельца: <span class="q">«Это было в 23:40. Ваш админ ответил бы утром, и мама ушла бы в соседний центр».</span></li>
+        </ol>
+        <div class="note">Демо работает без интернета и без ключей. Цены и программы — реальные, с сайта центра. В боевой версии сверху ставится LLM, но правило «не выдумывать цену» остаётся.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   БАЗА ЗНАНИЙ БИЗНЕСА — меняется под любой центр за 10 минут
+   ============================================================ */
+const KB = {
+  brand: "Центр «УМКА»",
+  address: "ул. Притыцкого, 90 — рядом с метро «Каменная Горка»",
+  hours: "Пн–Чт с 09:00 до 20:00",
+  phone: "+375 (17) 390-18-68",
+  mobile: "+375 (29) 655-63-65",
+  ageRange: "от 1,5 до 9 лет",
+  channel: "Instagram Direct"
+};
+
+const PROGRAMS = [
+  {key:"mama",   name:"Мама+малыш",              age:"1,5–3 года", price:"от 145 BYN/мес"},
+  {key:"mogu",   name:"Могу сам",                age:"3–4 года",   price:"от 190 BYN/мес"},
+  {key:"vesn",   name:"Веснушки",                age:"4–5 лет",    price:"от 190 BYN/мес"},
+  {key:"znayki", name:"Знайки",                  age:"5–6 лет",    price:"от 230 BYN/мес"},
+  {key:"umniki", name:"Умники",                  age:"6–7 лет",    price:"от 230 BYN/мес"},
+  {key:"game",   name:"Игровая комната",         age:"3–7 лет",    price:"от 65 BYN"},
+  {key:"indiv",  name:"Индивидуальные занятия",  age:"любой возраст", price:"от 50 BYN"},
+  {key:"robo",   name:"Робототехника",           age:"кружок",     price:"от 130 BYN/мес"},
+  {key:"eng",    name:"Занимательный английский",age:"кружок",     price:"от 130 BYN/мес"},
+  {key:"izo",    name:"Изостудия «Лялякоша»",    age:"кружок",     price:"от 130 BYN/мес"}
+];
+
+/* ============================================================
+   УТИЛИТЫ
+   ============================================================ */
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+const chipsEl = document.getElementById('chips');
+const leadsEl = document.getElementById('leadsBody');
+let state = { booking:null };
+const now = () => new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+
+function scrollDown(){ requestAnimationFrame(()=>{ chat.scrollTop = chat.scrollHeight; }); }
+
+function addBubble(text, who='in'){
+  const row = document.createElement('div');
+  row.className = 'row ' + who;
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.textContent = text;
+  const m = document.createElement('span');
+  m.className = 'meta';
+  m.textContent = now();
+  b.appendChild(m);
+  row.appendChild(b);
+  chat.appendChild(row);
+  scrollDown();
+  return row;
+}
+
+function addSystem(text){
+  const d = document.createElement('div');
+  d.className = 'sys';
+  d.textContent = text;
+  chat.appendChild(d);
+  scrollDown();
+}
+
+function typing(){
+  const row = document.createElement('div');
+  row.className = 'row in';
+  row.id = 'typing';
+  row.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
+  chat.appendChild(row);
+  scrollDown();
+}
+function stopTyping(){ const t = document.getElementById('typing'); if(t) t.remove(); }
+
+function setChips(list){
+  chipsEl.innerHTML = '';
+  (list||[]).forEach(txt=>{
+    const c = document.createElement('button');
+    c.className = 'chip'; c.type = 'button'; c.textContent = txt;
+    c.onclick = ()=> send(txt);
+    chipsEl.appendChild(c);
+  });
+}
+
+/* очередь ответов бота — чтобы выглядело живо */
+let queue = Promise.resolve();
+function botSay(text, opts={}){
+  const {chips, delay} = opts;
+  queue = queue.then(()=> new Promise(res=>{
+    typing();
+    const wait = delay ?? (450 + Math.min(1400, text.length * 9));
+    setTimeout(()=>{
+      stopTyping();
+      addBubble(text,'in');
+      if(chips) setChips(chips);
+      res();
+    }, wait);
+  }));
+  return queue;
+}
+
+/* ============================================================
+   МОЗГ
+   ============================================================ */
+const has = (t, arr) => arr.some(w => t.includes(w));
+const num = (t) => {
+  const m = t.replace(',', '.').match(/(\d+(?:\.\d+)?)/);
+  return m ? parseFloat(m[1]) : null;
+};
+
+function programByName(t){
+  return PROGRAMS.find(p => t.includes(p.name.toLowerCase().split(' ')[0].slice(0,6)));
+}
+function programByAge(a){
+  if(a == null) return null;
+  if(a < 1.5) return {name:"Мама+малыш", note:"обычно берём с 1,5 лет, но можно прийти на консультацию"};
+  if(a < 3)   return PROGRAMS[0];
+  if(a < 4)   return PROGRAMS[1];
+  if(a < 5)   return PROGRAMS[2];
+  if(a < 6)   return PROGRAMS[3];
+  if(a < 7)   return PROGRAMS[4];
+  if(a <= 9)  return PROGRAMS[6];
+  return {name:"Индивидуальные занятия", note:"для такого возраста подберём формат индивидуально"};
+}
+
+function priceList(){
+  return PROGRAMS.slice(0,6).map(p => `• ${p.name} (${p.age}) — ${p.price}`).join('\n');
+}
+
+function answer(text){
+  const t = text.toLowerCase().trim();
+
+  /* --- идёт запись --- */
+  if(state.booking) return bookingStep(t, text);
+
+  /* --- вежливость --- */
+  if(has(t,['спасибо','спс','благодар'])){
+    return botSay('Пожалуйста! Если что — я на связи круглосуточно 🙂', {chips:['Хочу записаться','Сколько стоит?']});
+  }
+  if(has(t,['пока','до свидания'])){
+    return botSay('До встречи! Будем ждать вас в «УМКА» 👋');
+  }
+
+  /* --- приветствие --- */
+  if(has(t,['привет','здравств','добрый','доброе','добрый день','хай'])){
+    return botSay(`Здравствуйте! Это ${KB.brand}. Подскажу по программам, ценам и записи.\nСколько лет ребёнку?`, {chips:['Сколько стоит?','С какого возраста?','Пробное занятие','Хочу записаться']});
+  }
+
+  /* --- медицина / развитие — ограничитель --- */
+  if(has(t,['зрр','задержк','диагноз','аутизм','гиперакт','отстаёт','отстает','развивается хуже','логопед','дефектолог','невролог'])){
+    return botSay('С такими вопросами лучше не по переписке, а на консультации: педагог посмотрит ребёнка и подскажет подходящую программу.\nДавайте запишу вас на консультацию — как удобнее, в будни или в выходные?', {chips:['Записаться','Пока просто спросить']});
+  }
+
+  /* --- запись --- */
+  if(has(t,['запис','хочу к вам','оставить заявку','можно к вам','запишите'])){
+    return startBooking();
+  }
+
+  /* --- пробное --- */
+  if(has(t,['пробн','первое занятие','попробовать','бесплатн'])){
+    return botSay('Да, есть пробное занятие: можно прийти один раз, познакомиться с педагогом и группой, а потом решить насчёт абонемента.\nЗаписать вас на пробное?', {chips:['Да, запишите','Сколько стоит?']});
+  }
+
+  /* --- адрес --- */
+  if(has(t,['адрес','где вы','находит','как добраться','метро','доехать'])){
+    return botSay(`Мы находимся по адресу: ${KB.address}.\nРаботаем ${KB.hours}.`, {chips:['Хочу записаться','Сколько стоит?']});
+  }
+
+  /* --- расписание --- */
+  if(has(t,['расписан','во сколько','какие дни','когда занят','график','время занят'])){
+    return botSay('Занятия идут по расписанию, группы небольшие (6–12 детей), поэтому точные дни и время зависят от программы.\nАдминистратор подберёт группу под ваш график. Какая программа интересует?', {chips:['Мама+малыш','Веснушки','Знайки','Умники']});
+  }
+
+  /* --- конкретная программа --- */
+  const p = programByName(t);
+  if(p){
+    return botSay(`${p.name} — ${p.age}, стоимость ${p.price}.\nЗанятия проходят по расписанию, есть пробное. Записать вас?`, {chips:['Хочу записаться','Сколько стоит?','Расписание']});
+  }
+
+  /* --- возраст + рекомендация --- */
+  if(has(t,['лет','года','год','мес','возраст','с какого'])){
+    const a = num(t);
+    if(a == null){
+      if(has(t,['с какого','со скольки','минимальн','самого маленького'])){
+        return botSay(`Принимаем детей ${KB.ageRange}. Для самых маленьких есть «Мама+малыш» — с 1,5 лет.\nСколько лет вашему ребёнку? Подберу точнее.`, {chips:['2 года','4 года','5 лет','6 лет']});
+      }
+      return botSay('Подскажите возраст ребёнка — и я предложу подходящую программу.', {chips:['2 года','4 года','5 лет','6 лет']});
+    }
+    const rec = programByAge(a);
+    const extra = rec.note ? `\n${rec.note}.` : '';
+    return botSay(`Для ${a} лет подойдёт «${rec.name}»${extra}\nСтоимость ${rec.price || 'уточнит администратор'}. Хотите записаться на пробное?`, {chips:['Хочу записаться','Сколько стоит?','Другая программа']});
+  }
+
+  /* --- цены --- */
+  if(has(t,['сколько','цена','стоим','стоит','прайс','почём','почем','дорого','бюджет'])){
+    return botSay(`Вот основные программы:\n${priceList()}\n\nТочную стоимость по вашей программе и расписание подтвердит администратор. Записать вас на пробное?`, {chips:['Хочу записаться','С какого возраста?','Адрес']});
+  }
+
+  /* --- человек --- */
+  if(has(t,['человек','администратор','менеджер','живой','позовите','соедин'])){
+    state.booking = {step:'phone', program:'уточнить', childName:'—', age:'—'};
+    addSystem('Диалог передан администратору');
+    return botSay('Конечно, передаю администратору — она ответит в рабочее время.\nОставьте номер телефона, пожалуйста.');
+  }
+
+  /* --- не знаю --- */
+  return botSay('Уточню у администратора, чтобы не сказать лишнего 🙂\nА пока могу подсказать цены, возраст или записать на пробное — что интереснее?', {chips:['Сколько стоит?','Хочу записаться','Адрес']});
+}
+
+/* ============================================================
+   ЗАПИСЬ
+   ============================================================ */
+function startBooking(program){
+  state.booking = { step: program ? 'name' : 'age', program: program||null, childName:null, age:null, phone:null };
+  if(program){
+    return botSay(`Записываю на «${program}». Как зовут ребёнка?`, {chips:[]});
+  }
+  return botSay('Отлично! Запишу на пробное занятие.\nСколько лет ребёнку?', {chips:['2 года','4 года','6 лет']});
+}
+
+function bookingStep(t, raw){
+  const b = state.booking;
+
+  if(has(t,['отмен','передумал','не надо'])){
+    state.booking = null;
+    return botSay('Хорошо, отменил. Если понадобится — я здесь.', {chips:['Сколько стоит?','Адрес']});
+  }
+
+  if(b.step === 'age'){
+    const a = num(t);
+    if(a == null) return botSay('Напишите, пожалуйста, возраст цифрой — например, «4 года».');
+    const rec = programByAge(a);
+    b.age = a; b.program = rec.name;
+    b.step = 'name';
+    return botSay(`Для ${a} лет подойдёт «${rec.name}». Как зовут ребёнка?`, {chips:[]});
+  }
+
+  if(b.step === 'name'){
+    if(raw.trim().length < 2) return botSay('Подскажите имя ребёнка, пожалуйста.');
+    b.childName = raw.trim();
+    b.step = 'phone';
+    return botSay(`Приятно познакомиться, ${b.childName}! На какой номер телефона администратору позвонить?`, {chips:[]});
+  }
+
+  if(b.step === 'phone'){
+    const digits = raw.replace(/\D/g,'');
+    if(digits.length < 9) return botSay('Похоже, номер неполный. Напишите в формате +375 (29) 123-45-67.');
+    b.phone = raw.trim();
+    b.step = 'done';
+    saveLead(b);
+    state.booking = null;
+    addSystem('Заявка сохранена · администратор уведомлён');
+    return botSay(`Готово! Записал:\n• Ребёнок: ${b.childName}\n• Возраст: ${b.age ?? '—'}\n• Программа: ${b.program}\n• Телефон: ${b.phone}\n\nАдминистратор свяжется с вами в рабочее время, чтобы подтвердить время.`, {chips:['Спасибо','Адрес']});
+  }
+
+  state.booking = null;
+  return botSay('Давайте начнём заново. Сколько лет ребёнку?');
+}
+
+/* ============================================================
+   ЗАЯВКИ (то, что видит владелец)
+   ============================================================ */
+let memLeads = [];
+function getLeads(){
+  try{ return JSON.parse(localStorage.getItem('ymka_leads') || '[]'); }catch(e){ return memLeads; }
+}
+function saveLead(b){
+  const lead = {
+    id: Date.now(),
+    time: new Date().toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),
+    name: b.childName, phone: b.phone, age: b.age, program: b.program, channel: KB.channel
+  };
+  let leads;
+  try{ leads = JSON.parse(localStorage.getItem('ymka_leads') || '[]'); }catch(e){ leads = memLeads.slice(); }
+  leads.unshift(lead);
+  leads = leads.slice(0,50);
+  memLeads = leads;
+  try{ localStorage.setItem('ymka_leads', JSON.stringify(leads)); }catch(e){}
+  renderLeads();
+}
+function renderLeads(){
+  const leads = getLeads();
+  const stats = `
+    <div class="stats">
+      <div class="stat"><b>${chat.querySelectorAll('.row.out').length}</b><span>сообщений</span></div>
+      <div class="stat"><b>${leads.length}</b><span>заявок</span></div>
+      <div class="stat"><b>24/7</b><span>на связи</span></div>
+    </div>`;
+
+  if(!leads.length){
+    leadsEl.innerHTML = stats + '<div class="empty">Пока пусто.<br>Пройдите запись в чате — заявка появится здесь.</div>';
+    return;
+  }
+  leadsEl.innerHTML = stats + leads.map(l => `
+    <div class="lead">
+      <div class="t"><span>${l.time}</span><span>${l.channel}</span></div>
+      <div class="n">${esc(l.name||'—')}</div>
+      <div class="row2">
+        Телефон: <b>${esc(l.phone)}</b><br>
+        Возраст: ${esc(String(l.age ?? '—'))}<br>
+        Программа: <b>${esc(l.program||'—')}</b>
+      </div>
+      <span class="pill">пробное занятие</span>
+    </div>`).join('');
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ============================================================
+   ВВОД / ВЫВОД
+   ============================================================ */
+function send(text){
+  text = (text||'').trim();
+  if(!text) return;
+  addBubble(text,'out');
+  input.value = '';
+  answer(text);
+}
+
+document.getElementById('composer').addEventListener('submit', e=>{
+  e.preventDefault();
+  send(input.value);
+});
+
+document.getElementById('btnLeads').onclick = ()=>{ renderLeads(); document.getElementById('leads').classList.add('open'); };
+document.getElementById('btnScript').onclick = ()=>{ document.getElementById('script').classList.add('open'); };
+document.querySelectorAll('[data-close]').forEach(b=>{
+  b.onclick = ()=> document.getElementById(b.dataset.close).classList.remove('open');
+});
+document.getElementById('btnReset').onclick = ()=>{
+  chat.innerHTML=''; state.booking=null;
+  boot();
+};
+
+/* ============================================================
+   СТАРТ
+   ============================================================ */
+function boot(){
+  addSystem('Сегодня');
+  queue = Promise.resolve();
+  addBubble(`Здравствуйте! Это ${KB.brand} 👋\nПомогу подобрать программу для ребёнка и записать на пробное занятие.\n\nСколько лет вашему ребёнку?`,'in');
+  setChips(['Сколько стоит?','С какого возраста?','Пробное занятие','Адрес','Хочу записаться']);
+}
+boot();
+</script>
+</body>
+</html>

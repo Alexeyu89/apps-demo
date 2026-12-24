@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Chistiminsk — расчёт стоимости химчистки</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#F2F2F7;
+    --card:#FFFFFF;
+    --ink:#1C1C1E;
+    --muted:#8E8E93;
+    --muted2:#AEAEB2;
+    --line:rgba(60,60,67,.12);
+    --fill:rgba(120,120,128,.12);
+    --accent:#007AFF;
+    --accent-soft:rgba(0,122,255,.12);
+    --green:#34C759;
+    --radius:22px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --spring:cubic-bezier(.22,1,.36,1);
+    --sheet-ease:cubic-bezier(.32,.72,0,1);
+  }
+  [data-theme="dark"]{
+    --bg:#000;
+    --card:#1C1C1E;
+    --ink:#F5F5F7;
+    --muted:#8E8E93;
+    --muted2:#636366;
+    --line:rgba(84,84,88,.55);
+    --fill:rgba(120,120,128,.24);
+    --accent:#0A84FF;
+    --accent-soft:rgba(10,132,255,.2);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Arial,sans-serif;
+    background:#E5E5EA;color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  [data-theme="dark"] body{background:#000}
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;border:none;background:none;padding:0}
+
+  /* ---- рамка приложения ---- */
+  .app{
+    position:relative;width:100%;max-width:430px;margin:0 auto;
+    height:100dvh;background:var(--bg);
+    overflow:hidden;display:flex;flex-direction:column;
+    transition:background .3s ease;
+  }
+  @media (min-width:560px){
+    body{display:flex;align-items:center;justify-content:center;padding:24px}
+    .app{height:min(900px, calc(100vh - 48px));border-radius:46px;
+      box-shadow:0 30px 80px rgba(0,0,0,.22), 0 4px 16px rgba(0,0,0,.08);
+      border:1px solid rgba(255,255,255,.5);}
+  }
+
+  /* ---- шапка ---- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:calc(14px + var(--tg-top, 0px)) 18px 8px;flex:none;
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{
+    width:34px;height:34px;border-radius:50%;flex:none;
+    background:linear-gradient(135deg,#0A84FF,#5AC8FA);
+    color:#fff;font-weight:700;font-size:15px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(10,132,255,.35);
+  }
+  .brand-name{font-weight:700;font-size:15px;letter-spacing:-.01em;line-height:1.1}
+  .brand-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .top-actions{display:flex;gap:8px}
+  .icon-btn{
+    width:36px;height:36px;border-radius:50%;background:var(--card);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.06);
+    transition:transform .18s var(--spring), background .2s;
+    position:relative;
+  }
+  .icon-btn:active{transform:scale(.9)}
+  .icon-btn svg{width:18px;height:18px}
+  .icon-btn .badge{
+    position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;
+    border-radius:9px;background:#FF3B30;color:#fff;font-size:10px;font-weight:700;
+    display:none;align-items:center;justify-content:center;
+  }
+  .icon-btn .badge.show{display:flex}
+
+  /* ---- скролл-область ---- */
+  .scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 18px 130px;scroll-behavior:smooth}
+  .scroll::-webkit-scrollbar{width:0}
+
+  /* ---- вьюхи ---- */
+  .view{display:none}
+  .view.active{display:block;animation:viewIn .4s var(--spring)}
+  @keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* ---- hero ---- */
+  .hero{padding:14px 2px 4px}
+  .eyebrow{font-size:12.5px;font-weight:600;color:var(--accent);letter-spacing:.02em;text-transform:uppercase;margin-bottom:8px}
+  h1{font-size:32px;line-height:1.07;letter-spacing:-.03em;margin:0 0 10px;font-weight:800}
+  .lede{font-size:15px;line-height:1.42;color:var(--muted);margin:0}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 6px}
+  .chip{
+    font-size:12px;font-weight:600;color:var(--ink);
+    background:var(--card);border-radius:999px;padding:7px 11px;
+    box-shadow:0 1px 3px rgba(0,0,0,.05);
+  }
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin:24px 2px 12px}
+  .section-head h2{margin:0;font-size:20px;letter-spacing:-.02em;font-weight:750}
+
+  /* ---- категории ---- */
+  .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cat-card{
+    position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+    background:var(--card);border-radius:20px;padding:14px 14px 13px;text-align:left;
+    box-shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 20px rgba(0,0,0,.04);
+    transition:transform .22s var(--spring), box-shadow .22s;
+    animation:cardIn .45s var(--spring) both;
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+  .cat-card:active{transform:scale(.96)}
+  @media (hover:hover){.cat-card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(0,0,0,.05), 0 14px 28px rgba(0,0,0,.08)}}
+  .cat-ico{
+    width:42px;height:42px;border-radius:13px;background:var(--accent-soft);
+    display:flex;align-items:center;justify-content:center;color:var(--accent);margin-bottom:8px;
+  }
+  .cat-ico svg{width:24px;height:24px}
+  .cat-name{font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .cat-price{font-size:12.5px;color:var(--muted);margin-top:1px}
+  .cat-arrow{
+    position:absolute;top:14px;right:13px;width:22px;height:22px;border-radius:50%;
+    background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--muted);
+    transition:transform .2s var(--spring), background .2s, color .2s;
+  }
+  .cat-arrow svg{width:11px;height:11px}
+  .cat-card:active .cat-arrow{transform:scale(.9)}
+  .cat-card:hover .cat-arrow{background:var(--accent);color:#fff}
+
+  /* ---- как это работает ---- */
+  .how{margin-top:26px}
+  .how h2{font-size:18px;letter-spacing:-.02em;margin:0 2px 10px}
+  .how ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .how li{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:12px 14px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .how li b{
+    width:26px;height:26px;border-radius:50%;flex:none;background:var(--accent-soft);color:var(--accent);
+    font-size:13px;display:flex;align-items:center;justify-content:center;
+  }
+  .how li span{font-size:14px;color:var(--ink);opacity:.85}
+  .foot-note{font-size:12px;color:var(--muted);line-height:1.45;margin:18px 4px 0}
+
+  /* ---- нижняя панель корзины ---- */
+  .cartbar{
+    position:absolute;left:12px;right:12px;bottom:calc(12px + var(--safe-b));
+    background:rgba(28,28,30,.86);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+    color:#fff;border-radius:22px;padding:10px 10px 10px 18px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    box-shadow:0 14px 34px rgba(0,0,0,.3);
+    transform:translateY(140%);transition:transform .5s var(--sheet-ease);
+    z-index:15;
+  }
+  [data-theme="dark"] .cartbar{background:rgba(44,44,46,.9)}
+  .cartbar.show{transform:none}
+  .cartbar-info{display:flex;flex-direction:column;line-height:1.15}
+  .cartbar-label{font-size:11.5px;color:rgba(255,255,255,.6)}
+  .cartbar-info strong{font-size:20px;letter-spacing:-.02em;font-weight:750}
+  .cartbar-info strong.bump{animation:bump .3s var(--spring)}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    border-radius:16px;padding:14px 18px;font-size:15px;font-weight:650;letter-spacing:-.01em;
+    transition:transform .18s var(--spring), opacity .2s;
+    text-decoration:none;
+  }
+  .btn:active{transform:scale(.96)}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(0,122,255,.28)}
+  .btn-white{background:#fff;color:#111}
+  .cartbar .btn{padding:12px 18px;border-radius:16px}
+  .btn-ghost{background:var(--fill);color:var(--ink)}
+  .btn-block{width:100%}
+
+  /* ---- шторка категории ---- */
+  .sheet-wrap{position:absolute;inset:0;z-index:30;pointer-events:none}
+  .sheet-wrap.open{pointer-events:auto}
+  .sheet-backdrop{
+    position:absolute;inset:0;background:rgba(0,0,0,.36);
+    opacity:0;transition:opacity .35s ease;
+  }
+  .sheet-wrap.open .sheet-backdrop{opacity:1}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;max-height:86%;
+    background:rgba(242,242,247,.80);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);
+    border-radius:26px 26px 0 0;
+    display:flex;flex-direction:column;
+    transform:translateY(105%);transition:transform .48s var(--sheet-ease);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 -10px 40px rgba(0,0,0,.18);
+    padding-bottom:var(--safe-b);
+  }
+  [data-theme="dark"] .sheet{background:rgba(28,28,30,.82);box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 -10px 40px rgba(0,0,0,.5)}
+  .sheet-wrap.open .sheet{transform:none}
+  .grabber{width:38px;height:5px;border-radius:3px;background:var(--muted2);opacity:.55;margin:9px auto 4px;flex:none}
+  .sheet-head{padding:6px 20px 10px;display:flex;align-items:center;gap:10px;flex:none}
+  .sheet-ico{width:34px;height:34px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center}
+  .sheet-ico svg{width:20px;height:20px}
+  .sheet-title{font-size:22px;font-weight:800;letter-spacing:-.02em}
+  .sheet-body{overflow-y:auto;padding:0 16px 8px;flex:1}
+  .sheet-body::-webkit-scrollbar{width:0}
+  .item-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--card);border-radius:18px;padding:13px 14px;margin-bottom:8px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04);
+    animation:cardIn .4s var(--spring) both;
+  }
+  .item-info{min-width:0;flex:1}
+  .item-name{font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .item-desc{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.3}
+  .item-side{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none}
+  .item-price{font-size:13px;font-weight:650;color:var(--accent)}
+  .stepper{
+    display:flex;align-items:center;gap:2px;background:var(--fill);border-radius:999px;padding:2px;
+  }
+  .stepper .step{
+    width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:19px;font-weight:500;color:var(--accent);background:var(--card);
+    transition:transform .16s var(--spring);
+  }
+  .stepper .step:active{transform:scale(.86)}
+  .stepper .qty{min-width:24px;text-align:center;font-size:14px;font-weight:700}
+  .stepper:not(.has) .step.minus,
+  .stepper:not(.has) .qty{display:none}
+  .sheet-foot{padding:8px 16px 14px;flex:none}
+  .sheet-foot .btn{width:100%}
+
+  /* ---- оформление ---- */
+  .nav-row{padding:8px 0 2px}
+  .back{
+    display:inline-flex;align-items:center;gap:4px;font-size:15px;font-weight:600;color:var(--accent);
+    padding:6px 2px;
+  }
+  .title{font-size:30px;margin:6px 0 14px;letter-spacing:-.03em;font-weight:800}
+  .card{background:var(--card);border-radius:18px;padding:4px 14px;margin-bottom:12px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04);}
+  .card-title{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+    color:var(--muted);padding:12px 2px 2px;}
+  .sum-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .sum-row:last-child{border-bottom:none}
+  .sum-row .l{color:var(--ink)}
+  .sum-row .r{color:var(--ink);font-weight:650;white-space:nowrap}
+  .sum-row .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+  .sum-total{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 14px;font-size:15px}
+  .sum-total b{font-size:22px;letter-spacing:-.02em}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;}
+  .toggle-row + .toggle-row{border-top:1px solid var(--line)}
+  .toggle-info{flex:1;min-width:0}
+  .toggle-name{font-size:14.5px;font-weight:600}
+  .toggle-desc{font-size:12px;color:var(--muted);margin-top:2px}
+  .switch{position:relative;width:50px;height:30px;border-radius:15px;background:var(--fill);flex:none;transition:background .25s}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;
+    box-shadow:0 2px 5px rgba(0,0,0,.2);transition:transform .3s var(--spring)}
+  .switch.on{background:var(--green)}
+  .switch.on::after{transform:translateX(20px)}
+
+  .field{display:block;padding:11px 0;border-bottom:1px solid var(--line)}
+  .field:last-child{border-bottom:none}
+  .field span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+  .field input,.field textarea{
+    width:100%;border:none;outline:none;background:transparent;font-size:16px;letter-spacing:-.01em;padding:2px 0;
+  }
+  .field textarea{resize:none;min-height:44px;line-height:1.35}
+  .field input::placeholder,.field textarea::placeholder{color:var(--muted2)}
+  .field.err{animation:shake .32s}
+  .field.err input{border-bottom:1px solid #FF3B30}
+  .err-msg{display:none;margin-top:5px;color:#FF3B30;font-size:12px;font-style:normal;font-weight:500;line-height:1.3}
+  .field.err .err-msg{display:block}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field span small{font-weight:400;opacity:.75}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+  .seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:var(--fill);border-radius:12px;padding:2px;margin:6px 0 10px}
+  .seg-thumb{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/3);background:var(--card);border-radius:10px;
+    box-shadow:0 1px 4px rgba(0,0,0,.12);transition:transform .32s var(--spring)}
+  .seg button{position:relative;z-index:1;padding:8px 4px;font-size:13px;font-weight:600;color:var(--muted);transition:color .2s}
+  .seg button.on{color:var(--ink)}
+
+  .submit-wrap{padding:6px 0 10px}
+
+  /* ---- готово ---- */
+  .done-wrap{padding-top:26px;text-align:center}
+  .check{display:flex;justify-content:center;margin-bottom:12px}
+  .check svg{width:86px;height:86px}
+  .check-circle{stroke-dasharray:160;stroke-dashoffset:160;animation:draw .65s ease forwards}
+  .check-mark{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .35s .45s ease forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .done-wrap h1{font-size:28px;margin-bottom:8px}
+  .done-wrap .lede{margin:0 auto 16px;max-width:330px}
+  .done-sum{text-align:left;background:var(--card);border-radius:18px;padding:4px 14px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .done-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .link{color:var(--accent);font-size:14px;font-weight:600;padding:10px}
+
+  /* ---- панель заявок (демо) ---- */
+  .overlay{position:absolute;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;
+    transform:translateY(100%);transition:transform .45s var(--sheet-ease)}
+  .overlay.open{transform:none}
+  .ov-head{display:flex;align-items:center;gap:10px;padding:16px 16px 10px;flex:none}
+  .ov-head h2{margin:0;font-size:20px;letter-spacing:-.02em;flex:1}
+  .ov-body{flex:1;overflow-y:auto;padding:4px 16px 24px}
+  .ov-close{width:34px;height:34px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted)}
+  .lead{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .lead-top{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .lead-name{font-size:16px;font-weight:700;margin-bottom:3px}
+  .lead-line{font-size:13.5px;line-height:1.5;color:var(--ink);opacity:.85}
+  .lead-line b{font-weight:650;opacity:1}
+  .lead-total{display:inline-block;margin-top:8px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px}
+  .lead-tag{display:inline-block;margin-top:8px;margin-left:6px;background:var(--fill);color:var(--muted);font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:999px}
+  .empty{text-align:center;color:var(--muted);font-size:14px;padding:60px 20px;line-height:1.5}
+
+  /* ---- тост ---- */
+  .toast{
+    position:absolute;left:50%;bottom:100px;transform:translate(-50%, 20px);
+    background:rgba(28,28,30,.9);color:#fff;font-size:13px;font-weight:600;
+    padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;
+    transition:opacity .25s, transform .35s var(--spring);z-index:50;white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translate(-50%, 0)}
+</style>
+<style>
+  /* ===== Apple restraint: blue accent, neutral glass ===== */
+  :root{--brand1:#0A84FF;--brand2:#0A84FF}
+  body{background:#E8E8ED}
+  #chat{background:#fff}
+  .avatar{background:#0A84FF}
+  .chip:hover{border-color:#0A84FF;color:#0A84FF;background:#F5F9FF}
+  .row.out .bubble .meta{color:rgba(255,255,255,.72);opacity:1}
+  .row.in .bubble .meta{color:#8E8E93;opacity:1}
+  .chip{transition:transform .28s cubic-bezier(.34,1.56,.64,1), border-color .2s, color .2s, background .2s}
+  .chip:active{transform:scale(.94)}
+</style>
+<style>
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-regular-webfont.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-medium-webfont.woff2") format("woff2");font-weight:500;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-semibold-webfont.woff2") format("woff2");font-weight:600;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-bold-webfont.woff2") format("woff2");font-weight:700;font-display:swap}
+  @font-face{font-family:"SF Pro Display";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscodisplay-heavy-webfont.woff2") format("woff2");font-weight:800;font-display:swap}
+  @font-face{font-family:"SF Pro Text";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscotext-regular-webfont.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"SF Pro Text";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscotext-medium-webfont.woff2") format("woff2");font-weight:500;font-display:swap}
+  @font-face{font-family:"SF Pro Text";src:url("https://applesocial.s3.amazonaws.com/assets/styles/fonts/sanfrancisco/sanfranciscotext-semibold-webfont.woff2") format("woff2");font-weight:600;font-display:swap}
+  body,button,input,textarea{font-family:"SF Pro Text","Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif}
+  h1,h2,h3,.title,.brand-name,.sheet-title,.cat-name,.cartbar-info strong,.sum-total b{font-family:"SF Pro Display","SF Pro Text","Inter",-apple-system,"Segoe UI",sans-serif}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">C</div>
+      <div>
+        <div class="brand-name">Chistiminsk</div>
+        <div class="brand-sub">Минск · Пн–Вс 9:00–21:00</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="leadsBtn" title="Заявки" aria-label="Заявки">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l2.2-7h11.6L20 13"/><path d="M4 13v5h16v-5"/><path d="M4 13h4l1 2h6l1-2h4"/></svg>
+        <span class="badge" id="leadsBadge">0</span>
+      </button>
+      <a class="icon-btn" href="tel:+375296822456" aria-label="Позвонить">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="scroll" id="scroll">
+    <!-- ГЛАВНАЯ -->
+    <section class="view active" id="view-home">
+      <div class="hero">
+        <div class="eyebrow">Онлайн-расчёт · 30 секунд</div>
+        <h1>Узнайте стоимость<br>химчистки мебели</h1>
+        <p class="lede">Выберите, что нужно почистить — покажем цену. Мастер приедет в удобное время.</p>
+      </div>
+      <div class="chips">
+        <span class="chip">Выезд по Минску</span>
+        <span class="chip">Гарантия результата</span>
+        <span class="chip">Дезинфекция в подарок</span>
+      </div>
+
+      <div class="section-head"><h2>Что будем чистить?</h2></div>
+      <div class="cat-grid" id="catGrid"></div>
+
+      <div class="how">
+        <h2>Как это работает</h2>
+        <ol>
+          <li><b>1</b><span>Выбираете мебель — сразу видите цену</span></li>
+          <li><b>2</b><span>Оставляете имя и телефон</span></li>
+          <li><b>3</b><span>Мастер перезванивает и приезжает в удобное время</span></li>
+        </ol>
+      </div>
+      <p class="foot-note" id="footNote"></p>
+    </section>
+
+    <!-- ОФОРМЛЕНИЕ -->
+    <section class="view" id="view-checkout">
+      <div class="nav-row"><button class="back" id="backHome">‹ Назад</button></div>
+      <h1 class="title">Оформление</h1>
+
+      <div class="card" id="coSummary"></div>
+
+      <div class="card" id="extrasBox"></div>
+
+      <div class="card">
+        <label class="field" id="fName"><span>Имя</span><input id="coName" placeholder="Как к вам обращаться" autocomplete="name" maxlength="40"><em class="err-msg" id="eName"></em></label>
+        <label class="field" id="fPhone"><span>Телефон</span><input id="coPhone" type="tel" inputmode="tel" placeholder="+375 29 123-45-67" autocomplete="tel" maxlength="19"><em class="err-msg" id="ePhone"></em></label>
+        <label class="field" id="fStreet"><span>Улица</span><input id="coStreet" placeholder="Например, ул. Притыцкого" autocomplete="street-address" maxlength="60"><em class="err-msg" id="eStreet"></em></label>
+        <div class="field-row">
+          <label class="field" id="fHouse"><span>Дом</span><input id="coHouse" placeholder="90" maxlength="8"><em class="err-msg" id="eHouse"></em></label>
+          <label class="field" id="fFlat"><span>Квартира <small>необязательно</small></span><input id="coFlat" placeholder="12" inputmode="numeric" maxlength="6"><em class="err-msg" id="eFlat"></em></label>
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px 14px">
+        <div class="toggle-name" style="margin-bottom:6px">Когда удобно?</div>
+        <div class="seg" id="whenSeg">
+          <span class="seg-thumb" id="segThumb"></span>
+          <button data-when="today" class="on">Сегодня</button>
+          <button data-when="tomorrow">Завтра</button>
+          <button data-when="other">Другое</button>
+        </div>
+        <label class="field" id="fWhen" style="display:none;padding-top:4px">
+          <span>Удобное время</span>
+          <input id="coWhenCustom" placeholder="Например, в субботу после 14:00">
+          <em class="err-msg" id="eWhen"></em>
+        </label>
+      </div>
+
+      <div class="card">
+        <label class="field"><span>Комментарий (необязательно)</span>
+          <textarea id="coComment" placeholder="Пятно от кофе, есть собака, светлая ткань…"></textarea></label>
+      </div>
+
+      <div class="submit-wrap">
+        <button class="btn btn-primary btn-block" id="submitBtn">Отправить заявку</button>
+      </div>
+      <p class="foot-note" style="margin-top:4px">Нажимая кнопку, вы соглашаетесь на обработку персональных данных. Менеджер свяжется с вами для подтверждения стоимости.</p>
+    </section>
+
+    <!-- ГОТОВО -->
+    <section class="view" id="view-done">
+      <div class="done-wrap">
+        <div class="check">
+          <svg viewBox="0 0 52 52">
+            <circle class="check-circle" cx="26" cy="26" r="24" fill="none" stroke="var(--green)" stroke-width="2.6"/>
+            <path class="check-mark" d="M15 27l7 7 15-16" fill="none" stroke="var(--green)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1>Заявка отправлена</h1>
+        <p class="lede" id="doneText"></p>
+        <div class="done-sum" id="doneSummary"></div>
+        <div class="done-actions">
+          <a class="btn btn-primary" href="tel:+375296822456">Позвонить</a>
+          <a class="btn btn-ghost" href="https://wa.me/375296822456" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+        <button class="link" id="againBtn">Оформить ещё одну заявку</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- корзина -->
+  <div class="cartbar" id="cartbar">
+    <div class="cartbar-info">
+      <span class="cartbar-label">Итого</span>
+      <strong id="cartTotal">от 0 BYN</strong>
+    </div>
+    <button class="btn btn-white" id="toCheckout">Оформить</button>
+  </div>
+
+  <!-- шторка категории -->
+  <div class="sheet-wrap" id="sheetWrap">
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sheet-head">
+        <div class="sheet-ico" id="sheetIco"></div>
+        <div class="sheet-title" id="sheetTitle"></div>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+      <div class="sheet-foot"><button class="btn btn-primary" id="sheetDone">Готово</button></div>
+    </div>
+  </div>
+
+  <!-- заявки (демо) -->
+  <div class="overlay" id="leadsOverlay">
+    <div class="ov-head">
+      <h2>Заявки</h2>
+      <button class="ov-close" id="leadsClose">✕</button>
+    </div>
+    <div class="ov-body" id="leadsBody"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ================================================================
+   НАСТРОЙКИ КОМПАНИИ — меняется под любого клиента
+   ================================================================ */
+const COMPANY = {
+  name: "Chistiminsk",
+  tagline: "Химчистка мебели в Минске",
+  phoneHuman: "+375 29 682-24-56",
+  phoneHref: "tel:+375296822456",
+  whatsapp: "https://wa.me/375296822456",
+  instagram: "https://www.instagram.com/chistiminsk/",
+  hours: "Пн–Вс · 9:00–21:00",
+  note: "Цены указаны для тканевой обивки и являются минимальными («от»). Точную стоимость мастер подтвердит на месте после осмотра."
+};
+
+/* Куда отправлять заявку (вебхук бота/CRM).
+   Пока пусто — демо-режим: заявка сохраняется в браузере и видна по кнопке «Заявки». */
+const INTEGRATION = { endpoint: "" };
+
+/* ================================================================
+   ПРАЙС — реальные цены Chistiminsk (chistiminsk.by), «от»
+   ================================================================ */
+const CATALOG = [
+  { id:"sofa", name:"Диван", icon:"sofa", items:[
+    { id:"sofa2", name:"2-местный", desc:"до 150 см", price:50 },
+    { id:"sofa3", name:"3-местный", desc:"до 200 см", price:60 },
+    { id:"sofa_corner", name:"Угловой", desc:"2 места + угол, до 350 см", price:80 },
+    { id:"sofa_corner4", name:"Угловой 4 места", desc:"до 350 см", price:100 },
+    { id:"sofa_p", name:"П-образный", desc:"2 места и 2 угла, до 350 см", price:100 },
+    { id:"sofa_tahta", name:"Тахта", desc:"спальное место до 180 см", price:60 }
+  ]},
+  { id:"armchair", name:"Кресло", icon:"armchair", items:[
+    { id:"armchair_std", name:"Кресло", desc:"стандартное", price:20 },
+    { id:"armchair_bed", name:"Кресло-кровать", desc:"раскладное", price:40 },
+    { id:"armchair_office", name:"Офисное кресло", desc:"", price:15 }
+  ]},
+  { id:"chair", name:"Стул", icon:"chair", items:[
+    { id:"chair_kitchen", name:"Кухонный стул", desc:"", price:15 },
+    { id:"chair_office", name:"Офисный стул", desc:"", price:15 }
+  ]},
+  { id:"mattress", name:"Матрас", icon:"mattress", items:[
+    { id:"mat_kid", name:"Детский", desc:"60–80 см, с двух сторон", price:60 },
+    { id:"mat_single", name:"Односпальный", desc:"80–95 см, с двух сторон", price:60 },
+    { id:"mat_15", name:"Полуторный", desc:"129–135 см, с двух сторон", price:80 },
+    { id:"mat_double", name:"Двуспальный", desc:"160–190 см, с двух сторон", price:100 }
+  ]},
+  { id:"bed", name:"Кровать", icon:"bed", items:[
+    { id:"headboard", name:"Изголовье кровати", desc:"тканевая обивка", price:60 }
+  ]},
+  { id:"pouf", name:"Пуфик", icon:"pouf", items:[
+    { id:"pouf_std", name:"Пуфик", desc:"до 100 см", price:20 }
+  ]},
+  { id:"pillow", name:"Подушка", icon:"pillow", items:[
+    { id:"pillow60", name:"До 60 см", desc:"", price:10 },
+    { id:"pillow100", name:"До 100 см", desc:"", price:15 }
+  ]},
+  { id:"kitchen", name:"Кухонный уголок", icon:"kitchen", items:[
+    { id:"kitchen_corner", name:"Кухонный уголок", desc:"", price:50 }
+  ]},
+  { id:"car", name:"Автомобиль", icon:"car", items:[
+    { id:"car_salon", name:"Салон автомобиля", desc:"коврик у водителя и пассажира", price:80 },
+    { id:"car_front", name:"Передние кресла", desc:"", price:60 },
+    { id:"car_all", name:"Все кресла", desc:"2 передних + задний диван", price:120 },
+    { id:"car_trunk", name:"Багажник", desc:"", price:60 }
+  ]},
+  { id:"kids", name:"Детское", icon:"kids", items:[
+    { id:"kids_stroller", name:"Коляска", desc:"", price:80 },
+    { id:"kids_seat", name:"Детское автокресло", desc:"", price:80 },
+    { id:"kids_toy", name:"Мягкая игрушка", desc:"", price:10 }
+  ]},
+  { id:"rug", name:"Ковёр", icon:"rug", items:[
+    { id:"rug_cover", name:"Ковровое покрытие", desc:"от 30 BYN, площадь уточнит мастер", price:30 }
+  ]}
+];
+
+const EXTRAS = [
+  { id:"odor", name:"Устранить запах", desc:"кошачья моча, табак, гарь", price:60 }
+];
+
+/* ================================================================
+   ДАЛЬШЕ — ДВИЖОК. Менять не нужно.
+   ================================================================ */
+const ICONS = {
+  sofa:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V11"/><path d="M3.5 11.5a2 2 0 0 1 4 0V14h9v-2.5a2 2 0 0 1 4 0V17a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M6 18v1.5M18 18v1.5"/></svg>`,
+  armchair:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3"/><path d="M4.5 12a2 2 0 0 1 4 0v3h7v-3a2 2 0 0 1 4 0v4a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/><path d="M7.5 17v1.5M16.5 17v1.5"/></svg>`,
+  chair:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="8" height="7" rx="1.6"/><path d="M6.5 11h11"/><path d="M8 11l-1 8M16 11l1 8"/><path d="M9 15.5h6"/></svg>`,
+  mattress:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="9" rx="2.5"/><path d="M3 12.5h18"/><path d="M6.5 8V6.5M17.5 8V6.5"/></svg>`,
+  bed:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12"/><path d="M4 14h16"/><path d="M7 14v-2.5h10V14"/></svg>`,
+  pouf:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="8.5" rx="7" ry="3.2"/><path d="M5 8.5v5c0 1.8 3.1 3.2 7 3.2s7-1.4 7-3.2v-5"/></svg>`,
+  pillow:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="17" height="10" rx="5"/><path d="M7 10.5c1.5-.7 3-1 5-1s3.5.3 5 1"/></svg>`,
+  kitchen:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16v4h-9v6H4z"/><path d="M4 6h16"/></svg>`,
+  car:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 14.5l1.6-4.6A2 2 0 0 1 8 8.6h8a2 2 0 0 1 1.9 1.3l1.6 4.6"/><rect x="3" y="14" width="18" height="3.6" rx="1.5"/><circle cx="7.5" cy="18" r="1.4"/><circle cx="16.5" cy="18" r="1.4"/></svg>`,
+  kids:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5s-6.8-4.1-6.8-8.8A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 6.8 2.7c0 4.7-6.8 8.8-6.8 8.8z"/></svg>`,
+  rug:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 6v12M16 6v12"/><path d="M2.5 9v6M21.5 9v6"/></svg>`,
+  arrow:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`
+};
+
+const ITEMS = {};
+CATALOG.forEach(c => c.items.forEach(it => { it.cat = c.id; ITEMS[it.id] = it; }));
+
+const store = (() => {
+  const k = "chistiminsk_leads_v1";
+  return {
+    all(){ try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch(e){ return []; } },
+    save(l){ const a = this.all(); a.unshift(l); try { localStorage.setItem(k, JSON.stringify(a.slice(0,100))); } catch(e){} return a; }
+  };
+})();
+
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+function applyTgChrome(){
+  try {
+    if (!tg) return;
+    const dark = document.documentElement.dataset.theme === "dark";
+    tg.setHeaderColor && tg.setHeaderColor(dark ? "#000000" : "#F2F2F7");
+    tg.setBackgroundColor && tg.setBackgroundColor(dark ? "#000000" : "#F2F2F7");
+    tg.setBottomBarColor && tg.setBottomBarColor(dark ? "#000000" : "#F2F2F7");
+  } catch(e){}
+}
+try {
+  if (tg) {
+    tg.ready(); tg.expand();
+    try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){}
+    try { if (tg.isVersionAtLeast && tg.isVersionAtLeast("8.0")) tg.requestFullscreen && tg.requestFullscreen(); } catch(e){}
+    const addSafe = () => {
+      try {
+        const sa = tg.safeAreaInset || {}, csa = tg.contentSafeAreaInset || {};
+        document.documentElement.style.setProperty("--tg-top", ((sa.top || 0) + (csa.top || 0)) + "px");
+        document.documentElement.style.setProperty("--tg-bottom", ((sa.bottom || 0) + (csa.bottom || 0)) + "px");
+      } catch(e){}
+    };
+    addSafe();
+    tg.onEvent && tg.onEvent("safeAreaChanged", addSafe);
+    tg.onEvent && tg.onEvent("contentSafeAreaChanged", addSafe);
+    tg.onEvent && tg.onEvent("themeChanged", () => {
+      document.documentElement.dataset.theme = (tg.colorScheme === "dark") ? "dark" : "light";
+      applyTgChrome();
+    });
+    tg.onEvent && tg.onEvent("backButtonClicked", () => { try { window.__onBack && window.__onBack(); } catch(e){} });
+  }
+} catch(e){}
+
+(function initTheme(){
+  let dark = false;
+  try {
+    if (tg && tg.colorScheme) dark = tg.colorScheme === "dark";
+    else dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  } catch(e){}
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  applyTgChrome();
+})();
+
+function syncTgBack(){
+  if (!tg || !tg.BackButton) return;
+  try {
+    const sw = document.getElementById("sheetWrap");
+    const sheetOpen = sw && sw.classList.contains("open");
+    if (sheetOpen || (typeof state !== "undefined" && state.view === "checkout")) tg.BackButton.show();
+    else tg.BackButton.hide();
+  } catch(e){}
+}
+window.__onBack = function(){
+  haptic("light");
+  const sw = document.getElementById("sheetWrap");
+  if (sw && sw.classList.contains("open")){ closeSheet(); return; }
+  if (state.view === "checkout"){ goHome(); }
+};
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+function haptic(t){
+  try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(t || "light"); } catch(e){}
+}
+
+const state = { cart:{}, extras:{}, when:"today", activeCat:null, view:"home", lastLead:null };
+
+const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
+const priceLabel = n => "от " + fmt(n) + " BYN";
+
+function catMinPrice(cat){ return Math.min.apply(null, cat.items.map(i => i.price)); }
+function cartCount(){ return Object.keys(state.cart).reduce((s,k) => s + state.cart[k], 0); }
+function cartTotal(){
+  let s = 0;
+  for (const id in state.cart) s += ITEMS[id].price * state.cart[id];
+  for (const e of EXTRAS) if (state.extras[e.id]) s += e.price;
+  return s;
+}
+
+/* ---------- рендер главной ---------- */
+function renderHome(){
+  const grid = $("#catGrid");
+  grid.innerHTML = CATALOG.map((c, i) => `
+    <button class="cat-card" data-cat="${c.id}" style="animation-delay:${Math.min(i*35, 280)}ms">
+      <span class="cat-ico">${ICONS[c.icon] || ""}</span>
+      <span class="cat-name">${c.name}</span>
+      <span class="cat-price">${priceLabel(catMinPrice(c))}</span>
+      <span class="cat-arrow">${ICONS.arrow}</span>
+    </button>`).join("");
+}
+
+gridClick();
+function gridClick(){
+  $("#catGrid").addEventListener("click", e => {
+    const card = e.target.closest("[data-cat]");
+    if (!card) return;
+    openSheet(card.dataset.cat);
+  });
+}
+
+/* ---------- шторка ---------- */
+function openSheet(catId){
+  state.activeCat = catId;
+  renderSheet();
+  $("#sheetWrap").classList.add("open");
+  haptic("light");
+  syncTgBack();
+}
+function closeSheet(){
+  $("#sheetWrap").classList.remove("open");
+  state.activeCat = null;
+  syncTgBack();
+}
+function renderSheet(){
+  const cat = CATALOG.find(c => c.id === state.activeCat);
+  if (!cat) return;
+  $("#sheetTitle").textContent = cat.name;
+  $("#sheetIco").innerHTML = ICONS[cat.icon] || "";
+  $("#sheetBody").innerHTML = cat.items.map((it, i) => {
+    const q = state.cart[it.id] || 0;
+    return `
+    <div class="item-row" data-item="${it.id}" style="animation-delay:${Math.min(i*30, 200)}ms">
+      <div class="item-info">
+        <div class="item-name">${it.name}</div>
+        ${it.desc ? `<div class="item-desc">${it.desc}</div>` : ""}
+      </div>
+      <div class="item-side">
+        <div class="item-price">${priceLabel(it.price)}</div>
+        <div class="stepper ${q ? "has" : ""}">
+          <button class="step minus" data-act="dec" aria-label="Убрать">−</button>
+          <span class="qty">${q}</span>
+          <button class="step plus" data-act="inc" aria-label="Добавить">+</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+$("#sheetBody").addEventListener("click", e => {
+  const btn = e.target.closest(".step");
+  if (!btn) return;
+  const row = btn.closest("[data-item]");
+  if (!row) return;
+  changeQty(row.dataset.item, btn.dataset.act === "inc" ? 1 : -1);
+});
+
+function changeQty(itemId, delta){
+  const cur = state.cart[itemId] || 0;
+  const next = Math.max(0, Math.min(30, cur + delta));
+  if (next === 0) delete state.cart[itemId]; else state.cart[itemId] = next;
+  const row = document.querySelector(`[data-item="${itemId}"]`);
+  if (row){
+    row.querySelector(".qty").textContent = next;
+    row.querySelector(".stepper").classList.toggle("has", next > 0);
+  }
+  haptic("light");
+  updateCartBar();
+}
+
+$("#sheetDone").addEventListener("click", () => { closeSheet(); haptic("medium"); });
+$("#sheetBackdrop").addEventListener("click", closeSheet);
+
+/* ---------- корзина ---------- */
+function updateCartBar(){
+  const bar = $("#cartbar");
+  const show = cartCount() > 0 && state.view === "home";
+  bar.classList.toggle("show", show);
+  const el = $("#cartTotal");
+  const txt = priceLabel(cartTotal());
+  if (el.textContent !== txt){
+    el.textContent = txt;
+    el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+  }
+  if (state.view === "checkout") renderSummary();
+}
+
+/* ---------- вьюхи ---------- */
+function showView(name){
+  state.view = name;
+  $$(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+  $("#scroll").scrollTop = 0;
+  updateCartBar();
+  syncTgBack();
+}
+
+/* ---------- оформление ---------- */
+function renderSummary(){
+  const box = $("#coSummary");
+  const rows = [];
+  for (const id in state.cart){
+    const it = ITEMS[id], q = state.cart[id];
+    rows.push(`<div class="sum-row"><span class="l">${it.name}${q > 1 ? ` <b>×${q}</b>` : ""}
+      ${it.desc ? `<span class="sub">${it.desc}</span>` : ""}</span>
+      <span class="r">${priceLabel(it.price * q)}</span></div>`);
+  }
+  for (const e of EXTRAS) if (state.extras[e.id]) {
+    rows.push(`<div class="sum-row"><span class="l">${e.name}</span><span class="r">${fmt(e.price)} BYN</span></div>`);
+  }
+  box.innerHTML = `<div class="card-title">Ваш заказ</div>${rows.join("")}
+    <div class="sum-total"><span>Итого</span><b>${priceLabel(cartTotal())}</b></div>`;
+}
+
+function renderExtras(){
+  $("#extrasBox").innerHTML = EXTRAS.map(e => `
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-name">${e.name} <span style="color:var(--muted);font-weight:500">+${fmt(e.price)} BYN</span></div>
+        <div class="toggle-desc">${e.desc}</div>
+      </div>
+      <button class="switch ${state.extras[e.id] ? "on" : ""}" data-extra="${e.id}" aria-label="${e.name}"></button>
+    </div>`).join("");
+}
+
+$("#extrasBox").addEventListener("click", e => {
+  const sw = e.target.closest("[data-extra]");
+  if (!sw) return;
+  const id = sw.dataset.extra;
+  state.extras[id] = !state.extras[id];
+  sw.classList.toggle("on", state.extras[id]);
+  haptic("light");
+  renderSummary();
+});
+
+function openCheckout(){
+  if (cartCount() === 0) { toast("Сначала выберите, что чистить"); return; }
+  renderExtras();
+  renderSummary();
+  showView("checkout");
+}
+function goHome(){
+  showView("home");
+}
+
+$("#toCheckout").addEventListener("click", openCheckout);
+$("#backHome").addEventListener("click", goHome);
+
+/* сегмент «когда» */
+$("#whenSeg").addEventListener("click", e => {
+  const b = e.target.closest("button[data-when]");
+  if (!b) return;
+  state.when = b.dataset.when;
+  const idx = ["today","tomorrow","other"].indexOf(state.when);
+  $$("#whenSeg button").forEach(x => x.classList.toggle("on", x === b));
+  $("#segThumb").style.transform = `translateX(${idx * 100}%)`;
+  $("#fWhen").style.display = state.when === "other" ? "block" : "none";
+  haptic("light");
+});
+
+/* ---------- проверка полей ---------- */
+const FIELD_IDS = { name:"#fName", phone:"#fPhone", street:"#fStreet", house:"#fHouse", flat:"#fFlat", whenCustom:"#fWhen" };
+const ERR_IDS   = { name:"#eName", phone:"#ePhone", street:"#eStreet", house:"#eHouse", flat:"#eFlat", whenCustom:"#eWhen" };
+
+/* маска телефона: приводит ввод к +375 XX XXX-XX-XX */
+function formatPhone(raw){
+  let d = String(raw).replace(/\D/g, "");
+  if (!d) return "";
+  if (d.startsWith("375")) { /* уже с кодом */ }
+  else if (d.startsWith("80")) d = "375" + d.slice(2);
+  else if (d[0] !== "8") d = "375" + d;
+  else return "+8";
+  d = d.slice(0, 12);
+  const r = d.slice(3);
+  let out = "+375";
+  if (r.length) out += " " + r.slice(0, 2);
+  if (r.length > 2) out += " " + r.slice(2, 5);
+  if (r.length > 5) out += "-" + r.slice(5, 7);
+  if (r.length > 7) out += "-" + r.slice(7, 9);
+  return out;
+}
+
+/* проверка белорусского мобильного: +375 (25|29|33|44) и 7 цифр */
+function normalizePhone(raw){
+  let d = String(raw).replace(/\D/g, "");
+  if (d.startsWith("80")) d = "375" + d.slice(2);
+  else if (d.length === 9) d = "375" + d;
+  if (!d.startsWith("375") || d.length !== 12) return "";
+  if (!["25","29","33","44"].includes(d.slice(3,5))) return "";
+  return "+" + d;
+}
+
+function errorsFor(lead){
+  const e = {};
+  const name = lead.name.trim();
+  if (name.length < 2) e.name = "Напишите имя";
+  else if (!/[A-Za-zА-Яа-яЁё]/.test(name)) e.name = "Имя должно содержать буквы";
+
+  const ph = lead.phone.trim();
+  if (!ph) e.phone = "Укажите номер телефона";
+  else if (!normalizePhone(ph)) e.phone = "Формат: +375 29 123-45-67 (коды 25, 29, 33, 44)";
+
+  const st = lead.street.trim();
+  if (!st) e.street = "Укажите улицу";
+  else if (st.length < 3 || !/[A-Za-zА-Яа-яЁё]{3,}/.test(st)) e.street = "Название улицы должно содержать буквы";
+
+  const hs = lead.house.trim().replace(/\s+/g, "");
+  if (!hs) e.house = "Укажите номер дома";
+  else if (!/^\d{1,4}[A-Za-zА-Яа-яЁё]?(?:[\/-]\d{1,3}[A-Za-zА-Яа-яЁё]?)?$/.test(hs)) e.house = "Например: 90, 90А или 12/1";
+
+  const fl = lead.flat.trim().replace(/\s+/g, "");
+  if (fl && !/^\d{1,4}[A-Za-zА-Яа-яЁё]?$/.test(fl)) e.flat = "Только номер квартиры";
+
+  if (lead.whenKey === "other" && !lead.whenCustom) e.whenCustom = "Напишите, когда вам удобно";
+  return e;
+}
+
+function paintErrors(errs, keys){
+  (keys || Object.keys(FIELD_IDS)).forEach(k => {
+    const box = $(FIELD_IDS[k]);
+    const msg = errs[k] || "";
+    box.classList.toggle("err", !!msg);
+    $(ERR_IDS[k]).textContent = msg;
+  });
+}
+
+function collectLead(){
+  const whenCustom = $("#coWhenCustom").value.trim();
+  const whenText = state.when === "today" ? "Сегодня"
+    : state.when === "tomorrow" ? "Завтра"
+    : (whenCustom || "Другое время");
+  const items = [];
+  for (const id in state.cart){
+    const it = ITEMS[id], q = state.cart[id];
+    items.push({ id, name: it.name, desc: it.desc || "", qty: q, price: it.price, sum: it.price * q });
+  }
+  const extras = EXTRAS.filter(e => state.extras[e.id]).map(e => ({ id:e.id, name:e.name, price:e.price }));
+  const street = $("#coStreet").value.trim();
+  const house = $("#coHouse").value.trim();
+  const flat = $("#coFlat").value.trim();
+  const addr = [street, house ? ("д. " + house) : "", flat ? ("кв. " + flat) : ""].filter(Boolean).join(", ");
+  return {
+    name: $("#coName").value.trim(),
+    phone: $("#coPhone").value.trim(),
+    street, house, flat, addr,
+    when: whenText, whenKey: state.when, whenCustom,
+    comment: $("#coComment").value.trim(),
+    items, extras,
+    total: cartTotal(),
+    createdAt: new Date().toISOString()
+  };
+}
+
+/* живая проверка: поле перестаёт быть красным, как только исправлено */
+function liveCheck(key){
+  return () => {
+    const box = $(FIELD_IDS[key]);
+    if (!box.classList.contains("err")) return;
+    paintErrors(errorsFor(collectLead()), [key]);
+  };
+}
+
+["name","phone","street","house","flat"].forEach(k => {
+  const inp = $(FIELD_IDS[k]).querySelector("input");
+  inp.addEventListener("input", () => {
+    if (k === "phone") inp.value = formatPhone(inp.value);
+    liveCheck(k)();
+  });
+  inp.addEventListener("blur", () => {
+    if (k === "phone") inp.value = formatPhone(inp.value);
+    if (!inp.value.trim()) return;
+    paintErrors(errorsFor(collectLead()), [k]);
+  });
+});
+$("#coWhenCustom").addEventListener("input", liveCheck("whenCustom"));
+
+function saveLead(lead){
+  const a = store.save(lead);
+  updateLeadsBadge(a.length);
+  if (INTEGRATION.endpoint){
+    try {
+      fetch(INTEGRATION.endpoint, {
+        method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(lead)
+      }).catch(() => {});
+    } catch(e){}
+  }
+}
+
+$("#submitBtn").addEventListener("click", () => {
+  const lead = collectLead();
+  const errs = errorsFor(lead);
+  paintErrors(errs);
+  if (Object.keys(errs).length){
+    toast("Проверьте выделенные поля");
+    const firstBox = $(FIELD_IDS[Object.keys(errs)[0]]);
+    const el = firstBox && firstBox.querySelector("input");
+    if (el) el.focus();
+    haptic("light");
+    return;
+  }
+  state.lastLead = lead;
+  saveLead(lead);
+  haptic("medium");
+  renderDone(lead);
+  showView("done");
+});
+
+/* ---------- готово ---------- */
+function renderDone(lead){
+  $("#doneText").textContent = `${lead.name}, мастер Chistiminsk перезвонит вам в ближайшие минуты в рабочее время (${COMPANY.hours}) — подтвердит точную стоимость и договорится о времени.`;
+  const rows = lead.items.map(it =>
+    `<div class="sum-row"><span class="l">${it.name}${it.qty > 1 ? ` ×${it.qty}` : ""}</span><span class="r">${priceLabel(it.sum)}</span></div>`).join("");
+  const ex = lead.extras.map(e =>
+    `<div class="sum-row"><span class="l">${e.name}</span><span class="r">${fmt(e.price)} BYN</span></div>`).join("");
+  $("#doneSummary").innerHTML = `
+    <div class="sum-row"><span class="l">Когда</span><span class="r">${lead.when}</span></div>
+    ${rows}${ex}
+    <div class="sum-total"><span>Итого</span><b>${priceLabel(lead.total)}</b></div>`;
+}
+
+function resetToHome(){
+  state.cart = {}; state.extras = {}; state.when = "today";
+  $("#coName").value = ""; $("#coPhone").value = ""; $("#coStreet").value = "";
+  $("#coHouse").value = ""; $("#coFlat").value = "";
+  $("#coComment").value = ""; $("#coWhenCustom").value = "";
+  paintErrors({});
+  $("#segThumb").style.transform = "translateX(0)";
+  $$("#whenSeg button").forEach((b,i) => b.classList.toggle("on", i === 0));
+  $("#fWhen").style.display = "none";
+  goHome();
+}
+$("#againBtn").addEventListener("click", resetToHome);
+
+/* ---------- заявки (демо) ---------- */
+function updateLeadsBadge(n){
+  const b = $("#leadsBadge");
+  b.textContent = n > 99 ? "99+" : n;
+  b.classList.toggle("show", n > 0);
+}
+function renderLeads(){
+  const leads = store.all();
+  const body = $("#leadsBody");
+  if (!leads.length){
+    body.innerHTML = `<div class="empty">Пока пусто.<br>Оформите тестовую заявку — она появится здесь<br>так, как её увидит мастер.</div>`;
+    return;
+  }
+  body.innerHTML = leads.map(l => {
+    const items = (l.items || []).map(it => `${it.name}${it.qty > 1 ? " ×" + it.qty : ""}`).join(", ");
+    const ex = (l.extras || []).map(e => e.name).join(", ");
+    const d = new Date(l.createdAt);
+    const time = isNaN(d) ? "" : d.toLocaleString("ru-RU", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
+    return `
+    <div class="lead">
+      <div class="lead-top"><span>${time}</span><span>Telegram Mini App</span></div>
+      <div class="lead-name">${esc(l.name || "—")}</div>
+      <div class="lead-line">📞 <b>${esc(l.phone || "—")}</b></div>
+      <div class="lead-line">📍 ${esc(l.addr || "—")} · ${esc(l.when || "—")}</div>
+      <div class="lead-line">🧽 ${esc(items || "—")}${ex ? " + " + esc(ex) : ""}</div>
+      ${l.comment ? `<div class="lead-line">💬 ${esc(l.comment)}</div>` : ""}
+      <span class="lead-total">${priceLabel(l.total || 0)}</span>
+      <span class="lead-tag">новая</span>
+    </div>`;
+  }).join("");
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+
+$("#leadsBtn").addEventListener("click", () => { renderLeads(); $("#leadsOverlay").classList.add("open"); haptic("light"); });
+$("#leadsClose").addEventListener("click", () => $("#leadsOverlay").classList.remove("open"));
+
+/* ---------- тост ---------- */
+let toastTimer = null;
+function toast(text){
+  const t = $("#toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1700);
+}
+
+/* ---------- старт ---------- */
+function init(){
+  renderHome();
+  $("#footNote").textContent = COMPANY.note;
+  updateLeadsBadge(store.all().length);
+  $("#leadsBtn").style.display = INTEGRATION.endpoint ? "none" : "flex";
+}
+init();
+</script>
+</body>
+</html>

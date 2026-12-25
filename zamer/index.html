@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#F2F2F7">
+<title>Перфект Мебель — заявка на замер за 60 секунд (демо)</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#F2F2F7; --card:#FFFFFF; --ink:#1C1C1E; --sec:#6E6E73; --ter:#AEAEB2;
+    --line:rgba(60,60,67,.12); --fill:rgba(118,118,128,.12); --fill2:rgba(118,118,128,.08);
+    --blue:#0A84FF; --green:#34C759; --orange:#FF9F0A; --red:#FF3B30;
+    --spring:cubic-bezier(.32,.72,0,1); --bounce:cubic-bezier(.34,1.56,.64,1);
+    --tg-top:0px; --tg-bottom:0px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;background:radial-gradient(1200px 800px at 50% -10%,#ffffff,#e6e6ee 72%);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter",system-ui,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink);display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow:hidden;
+  }
+  button,input,textarea{font:inherit;color:inherit}
+  button{border:0;background:none;cursor:pointer;padding:0}
+  .app{
+    position:relative;width:min(100vw,460px);height:min(100vh,900px);height:min(100dvh,900px);background:var(--bg);
+    border-radius:46px;overflow:hidden;box-shadow:0 40px 100px rgba(20,20,40,.22),0 2px 8px rgba(20,20,40,.08),0 0 0 1px rgba(255,255,255,.7) inset;
+    isolation:isolate;
+  }
+  @media (max-width:520px),(max-height:700px){
+    body{background:var(--bg)}
+    .app{width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+  }
+  .screen{
+    position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);
+    opacity:0;transform:translateX(28px);pointer-events:none;
+    transition:opacity .26s ease,transform .42s var(--spring);
+  }
+  .screen.active{opacity:1;transform:none;pointer-events:auto;z-index:2}
+  .app.back .screen:not(.active){transform:translateX(-22px)}
+  .top{
+    flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:calc(14px + env(safe-area-inset-top) + var(--tg-top)) 20px 6px;
+    min-height:64px;
+  }
+  .backbtn{
+    width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;
+    background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.8);
+    box-shadow:0 2px 10px rgba(0,0,0,.06),0 0 0 .5px rgba(0,0,0,.04);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+    transition:transform .22s var(--bounce),background .2s,opacity .2s;
+  }
+  .backbtn:active{transform:scale(.9);background:rgba(255,255,255,.9)}
+  .backbtn.hidden{opacity:0;pointer-events:none}
+  .backbtn svg{width:18px;height:18px;stroke:var(--ink);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .stepmeta{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--sec);font-variant-numeric:tabular-nums;text-transform:uppercase;white-space:nowrap}
+  .dots{display:flex;gap:5px;align-items:center}
+  .dots i{width:6px;height:6px;border-radius:99px;background:rgba(60,60,67,.16);transition:width .35s var(--spring),background .3s}
+  .dots i.on{width:20px;background:var(--ink)}
+  .dots i.done{background:rgba(60,60,67,.45)}
+  .scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 20px 24px;scrollbar-width:none}
+  .scroll::-webkit-scrollbar{display:none}
+  .brand{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.06);font-size:13px;font-weight:700;letter-spacing:.02em}
+  .brand .bm{width:24px;height:24px;border-radius:8px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:10px;letter-spacing:.02em;font-weight:800}
+  .brand .demo{margin-left:4px;font-size:10px;font-weight:700;color:var(--orange);background:rgba(255,159,10,.14);padding:3px 7px;border-radius:999px;letter-spacing:.04em}
+  h1{font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Inter",sans-serif;font-size:34px;line-height:1.06;letter-spacing:-.032em;font-weight:800;margin:22px 0 10px}
+  h2{font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Inter",sans-serif;font-size:27px;line-height:1.12;letter-spacing:-.026em;font-weight:750;margin:14px 0 8px}
+  .lead{font-size:16.5px;line-height:1.42;color:var(--sec);margin:0 0 22px;letter-spacing:-.01em}
+  .sec-link{color:var(--blue);font-weight:600}
+  .hero{
+    margin:18px 0 0;border-radius:28px;background:var(--card);padding:18px;box-shadow:0 8px 30px rgba(20,20,40,.06),0 1px 2px rgba(20,20,40,.04);
+    overflow:hidden;position:relative;
+  }
+  .hero .scene{display:flex;gap:10px;height:132px;margin:-2px -2px 14px}
+  .hero .col{flex:1;border-radius:18px;position:relative;overflow:hidden;background:linear-gradient(160deg,#e9e6e1,#d5d0c8)}
+  .hero .col.b{background:linear-gradient(160deg,#dcd6cf,#c7beb2)}
+  .hero .col.c{background:linear-gradient(160deg,#23262b,#3a3e45)}
+  .hero .col svg{position:absolute;inset:0;width:100%;height:100%}
+  .feat{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .feat:last-child{border-bottom:0;padding-bottom:0}
+  .feat:first-child{padding-top:0}
+  .fi{width:32px;height:32px;border-radius:10px;background:var(--fill2);display:grid;place-items:center;flex:none}
+  .fi svg{width:17px;height:17px;stroke:var(--ink);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .feat small{display:block;font-weight:400;color:var(--sec);font-size:13px;margin-top:1px}
+  .foot{flex:none;padding:10px 20px calc(16px + env(safe-area-inset-bottom) + var(--tg-bottom));background:linear-gradient(to top,var(--bg) 62%,rgba(242,242,247,0));}
+  .cta{
+    width:100%;height:58px;border-radius:19px;background:var(--ink);color:#fff;font-size:17px;font-weight:700;letter-spacing:-.01em;
+    display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 24px rgba(28,28,30,.22);
+    transition:transform .22s var(--bounce),opacity .2s,background .2s;
+  }
+  .cta:active{transform:scale(.965)}
+  .cta:disabled{opacity:.35;box-shadow:none}
+  .cta.ghost{background:transparent;color:var(--ink);box-shadow:none;height:46px;font-size:15px;font-weight:600}
+  .cta.ghost:active{background:var(--fill2)}
+  .cta svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .hint-under{text-align:center;font-size:12px;color:var(--sec);margin-top:10px;letter-spacing:-.005em}
+  .hint-under b{color:var(--orange);font-weight:700}
+  /* options */
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .opt{
+    position:relative;text-align:left;background:var(--card);border-radius:20px;padding:15px 14px 13px;min-height:92px;
+    display:flex;flex-direction:column;justify-content:space-between;gap:10px;box-shadow:0 1px 2px rgba(20,20,40,.05),0 0 0 1px rgba(60,60,67,.06);
+    transition:transform .22s var(--bounce),box-shadow .2s,background .2s;
+  }
+  .opt:active{transform:scale(.96)}
+  .opt .oi{width:34px;height:34px;border-radius:11px;background:var(--fill2);display:grid;place-items:center}
+  .opt .oi svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .opt .ot{font-size:15.5px;font-weight:650;letter-spacing:-.012em;line-height:1.2}
+  .opt .os{font-size:12.5px;color:var(--sec);margin-top:2px;line-height:1.25}
+  .opt.on{background:var(--ink);color:#fff;box-shadow:0 12px 26px rgba(28,28,30,.25)}
+  .opt.on .os{color:rgba(255,255,255,.62)}
+  .opt.on .oi{background:rgba(255,255,255,.14)}
+  .opt.on .oi svg{stroke:#fff}
+  .opt .tick{position:absolute;right:11px;top:11px;width:22px;height:22px;border-radius:50%;background:#fff;display:none;place-items:center}
+  .opt.on .tick{display:grid}
+  .opt .tick svg{width:12px;height:12px;stroke:var(--ink);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .chip{padding:11px 15px;border-radius:999px;background:var(--card);font-size:15px;font-weight:600;letter-spacing:-.01em;box-shadow:0 0 0 1px rgba(60,60,67,.08),0 1px 2px rgba(20,20,40,.04);transition:transform .2s var(--bounce),background .18s,color .18s}
+  .chip:active{transform:scale(.94)}
+  .chip.on{background:var(--ink);color:#fff}
+  /* upload */
+  .upload{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:168px;border-radius:24px;
+    border:1.5px dashed rgba(60,60,67,.25);background:rgba(255,255,255,.6);color:var(--ink);margin-top:6px;transition:transform .22s var(--bounce),background .2s;
+  }
+  .upload:active{transform:scale(.98);background:#fff}
+  .upload svg{width:28px;height:28px;stroke:var(--ink);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .upload b{font-size:15.5px;font-weight:650}
+  .upload span{font-size:13px;color:var(--sec)}
+  .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .thumb{width:72px;height:72px;border-radius:16px;overflow:hidden;position:relative;background:var(--fill2);box-shadow:0 0 0 1px rgba(60,60,67,.08)}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb button{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:12px;line-height:22px;text-align:center}
+  /* fields */
+  .card{background:var(--card);border-radius:22px;box-shadow:0 1px 2px rgba(20,20,40,.05),0 0 0 1px rgba(60,60,67,.05);overflow:hidden;margin-top:10px}
+  .field{display:flex;align-items:center;gap:10px;padding:0 16px;min-height:58px;border-bottom:1px solid var(--line)}
+  .field:last-child{border-bottom:0}
+  .field label{font-size:13px;color:var(--sec);width:92px;flex:none;font-weight:500}
+  .field input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:17px;font-weight:550;letter-spacing:-.01em;padding:16px 0}
+  .field input::placeholder{color:var(--ter);font-weight:400}
+  .field .unit{font-size:13px;color:var(--sec);flex:none}
+  .field.disabled{opacity:.4}
+  .numrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:6px}
+  .numbox{background:var(--card);border-radius:20px;padding:12px 10px 10px;text-align:center;box-shadow:0 1px 2px rgba(20,20,40,.05),0 0 0 1px rgba(60,60,67,.06)}
+  .numbox span{display:block;font-size:12px;color:var(--sec);font-weight:600;margin-bottom:2px}
+  .numbox input{width:100%;border:0;outline:0;background:transparent;text-align:center;font-size:24px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;padding:2px 0}
+  .numbox input::placeholder{color:var(--ter);font-weight:500}
+  .numbox i{display:block;font-style:normal;font-size:11px;color:var(--ter);font-weight:600}
+  .check{display:flex;align-items:flex-start;gap:11px;margin:16px 4px 4px;font-size:13.5px;line-height:1.35;color:var(--sec);cursor:pointer;user-select:none}
+  .check input{position:absolute;opacity:0;pointer-events:none}
+  .check .box{width:23px;height:23px;border-radius:8px;background:var(--card);box-shadow:inset 0 0 0 1.5px rgba(60,60,67,.25);display:grid;place-items:center;flex:none;margin-top:-1px;transition:background .18s,box-shadow .18s}
+  .check .box svg{width:13px;height:13px;stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.6);transition:opacity .18s,transform .25s var(--bounce)}
+  .check input:checked + .box{background:var(--ink);box-shadow:none}
+  .check input:checked + .box svg{opacity:1;transform:none}
+  .error{color:var(--red);font-size:13px;font-weight:600;margin:8px 4px 0;display:none}
+  .error.show{display:block}
+  .shake{animation:shake .36s ease}
+  @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+  .note{font-size:13px;color:var(--sec);line-height:1.38;margin:12px 4px 0;letter-spacing:-.005em}
+  /* done */
+  .donewrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;text-align:center;padding-top:6px}
+  .okball{width:78px;height:78px;border-radius:50%;background:var(--ink);display:grid;place-items:center;box-shadow:0 18px 40px rgba(28,28,30,.28);animation:pop .55s var(--bounce) both}
+  .okball svg{width:34px;height:34px;stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:36;stroke-dashoffset:36;animation:draw .45s .25s ease forwards}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .donewrap h2{margin-top:20px}
+  .donewrap .lead{margin-bottom:18px}
+  .tabs{display:flex;width:100%;padding:4px;border-radius:16px;background:var(--fill);gap:4px;margin-bottom:12px}
+  .tab{flex:1;height:40px;border-radius:12px;font-size:14px;font-weight:650;color:var(--sec);transition:background .25s,color .25s,box-shadow .25s,transform .2s var(--bounce)}
+  .tab:active{transform:scale(.97)}
+  .tab.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .panel{display:none;width:100%;text-align:left;animation:fade .3s ease}
+  .panel.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .sumcard{background:var(--card);border-radius:22px;padding:6px 16px;box-shadow:0 1px 2px rgba(20,20,40,.05),0 0 0 1px rgba(60,60,67,.05)}
+  .srow{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .srow:last-child{border-bottom:0}
+  .srow span{color:var(--sec);flex:none}
+  .srow b{font-weight:650;text-align:right;letter-spacing:-.01em}
+  /* telegram owner card */
+  .tg{width:100%;border-radius:24px;overflow:hidden;background:#17212B;box-shadow:0 18px 40px rgba(23,33,43,.25);text-align:left}
+  .tghead{display:flex;align-items:center;gap:10px;padding:11px 14px;background:#1F2C38;color:#fff}
+  .tgava{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.1)}
+  .tginfo b{display:block;font-size:14.5px;font-weight:650;line-height:1.2}
+  .tginfo span{font-size:12px;color:#8FA3B5}
+  .tgbody{padding:12px 10px 12px;background:#0E1621}
+  .bubble{background:#1F2C38;color:#fff;border-radius:16px 16px 16px 5px;padding:12px 13px;max-width:100%;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .bubble .bh{font-size:12px;color:#7FB2E5;font-weight:650;margin-bottom:8px;letter-spacing:.02em;text-transform:uppercase}
+  .bubble .brow{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06);line-height:1.3}
+  .bubble .brow:last-of-type{border-bottom:0}
+  .bubble .brow span{color:#8FA3B5;flex:none}
+  .bubble .brow b{font-weight:600;text-align:right}
+  .bubble .brow b.big{font-size:15px;color:#fff}
+  .bact{display:flex;gap:8px;margin-top:10px}
+  .bact button{flex:1;height:38px;border-radius:11px;font-size:13.5px;font-weight:650;color:#fff;background:#2B5278;transition:transform .2s var(--bounce)}
+  .bact button:active{transform:scale(.96)}
+  .bact button.alt{background:rgba(255,255,255,.08)}
+  .tgtime{font-size:11px;color:#6D7F8F;text-align:right;margin-top:6px}
+  /* owner misc */
+  .foot-note{font-size:12.5px;color:var(--sec);text-align:center;margin-top:14px;line-height:1.38}
+  .badge-demo{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;color:var(--orange);background:rgba(255,159,10,.12);padding:5px 10px;border-radius:999px;margin-top:14px}
+  .toast{position:absolute;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:rgba(28,28,30,.92);color:#fff;padding:10px 16px;border-radius:999px;font-size:13.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .35s var(--spring);z-index:20;backdrop-filter:blur(10px);white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms !important;animation-duration:.01ms !important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- 0. WELCOME -->
+  <section class="screen active" data-s="0">
+    <div class="top">
+      <span class="brand"><span class="bm">PM</span>Перфект Мебель<span class="demo">ДЕМО</span></span>
+      <span class="stepmeta">Минск</span>
+    </div>
+    <div class="scroll">
+      <h1>Замер за<br>60 секунд</h1>
+      <p class="lead">Ответьте на 5 коротких вопросов — мастер приедет, всё измерит и подготовит 3D-проект с точной сметой. Бесплатно, без обязательств.</p>
+      <div class="hero">
+        <div class="scene" aria-hidden="true">
+          <div class="col"><svg viewBox="0 0 120 132" preserveAspectRatio="none"><rect x="14" y="16" width="92" height="104" rx="4" fill="none" stroke="rgba(40,36,30,.35)" stroke-width="2"/><line x1="60" y1="16" x2="60" y2="120" stroke="rgba(40,36,30,.3)" stroke-width="2"/><line x1="50" y1="64" x2="54" y2="64" stroke="rgba(40,36,30,.55)" stroke-width="3" stroke-linecap="round"/><line x1="66" y1="64" x2="70" y2="64" stroke="rgba(40,36,30,.55)" stroke-width="3" stroke-linecap="round"/></svg></div>
+          <div class="col b"><svg viewBox="0 0 120 132" preserveAspectRatio="none"><rect x="20" y="22" width="80" height="96" rx="3" fill="none" stroke="rgba(40,36,30,.35)" stroke-width="2"/><line x1="20" y1="54" x2="100" y2="54" stroke="rgba(40,36,30,.3)" stroke-width="2"/><line x1="20" y1="86" x2="100" y2="86" stroke="rgba(40,36,30,.3)" stroke-width="2"/><line x1="50" y1="34" x2="50" y2="45" stroke="rgba(40,36,30,.5)" stroke-width="3" stroke-linecap="round"/><line x1="50" y1="66" x2="50" y2="77" stroke="rgba(40,36,30,.5)" stroke-width="3" stroke-linecap="round"/></svg></div>
+          <div class="col c"><svg viewBox="0 0 120 132" preserveAspectRatio="none"><rect x="16" y="18" width="88" height="102" rx="4" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/><line x1="16" y1="78" x2="104" y2="78" stroke="rgba(255,255,255,.28)" stroke-width="2"/><rect x="26" y="28" width="30" height="40" rx="2" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.28)"/><rect x="64" y="28" width="30" height="40" rx="2" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.28)"/></svg></div>
+        </div>
+        <div class="feat"><span class="fi"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-7h6v7"/></svg></span><span>Бесплатный замер и 3D-проект<small>дизайнер приедет и покажет будущую мебель</small></span></div>
+        <div class="feat"><span class="fi"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M3 10h18"/><path d="M7 15h4"/></svg></span><span>Рассрочка и договор<small>фиксируем цену и сроки в договоре</small></span></div>
+        <div class="feat"><span class="fi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>Ежедневно 09:00–19:00<small>ул. Гинтовта, 12А, офис 207 · Уручье</small></span></div>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="cta" id="startBtn">Начать <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <div class="hint-under">Демо-прототип · <b>заявка никуда не отправляется</b></div>
+    </div>
+  </section>
+
+  <!-- 1. PRODUCT -->
+  <section class="screen" data-s="1">
+    <div class="top">
+      <button class="backbtn" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="stepmeta" data-step></span>
+      <span class="dots" data-dots></span>
+    </div>
+    <div class="scroll">
+      <h2>Что хотите заказать?</h2>
+      <p class="lead">Выберите один вариант — дальше уточним детали.</p>
+      <div class="opts" id="prodOpts"></div>
+    </div>
+    <div class="foot"><button class="cta" id="next1" disabled>Далее</button></div>
+  </section>
+
+  <!-- 2. PHOTO -->
+  <section class="screen" data-s="2">
+    <div class="top">
+      <button class="backbtn" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="stepmeta" data-step></span>
+      <span class="dots" data-dots></span>
+    </div>
+    <div class="scroll">
+      <h2>Добавьте фото</h2>
+      <p class="lead">Комната, ниша или просто место, где должна стоять мебель. Необязательно — но с фото мастер приедет с готовым решением.</p>
+      <button class="upload" id="uploadBtn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13.5" r="3.4"/></svg>
+        <b>Выбрать фото</b><span>JPG или PNG, до 3 снимков</span>
+      </button>
+      <input type="file" id="photoInput" accept="image/*" multiple hidden>
+      <div class="thumbs" id="thumbs"></div>
+      <p class="note">В демо фото остаются только на этом устройстве и никуда не загружаются.</p>
+    </div>
+    <div class="foot">
+      <button class="cta" id="next2">Далее</button>
+      <button class="cta ghost" id="skipPhoto">Пропустить</button>
+    </div>
+  </section>
+
+  <!-- 3. SIZES -->
+  <section class="screen" data-s="3">
+    <div class="top">
+      <button class="backbtn" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="stepmeta" data-step></span>
+      <span class="dots" data-dots></span>
+    </div>
+    <div class="scroll">
+      <h2>Примерные размеры</h2>
+      <p class="lead">Если знаете ширину, высоту и глубину ниши — укажите. Если нет — мастер всё измерит сам.</p>
+      <div class="numrow" id="numrow">
+        <div class="numbox"><span>Ширина</span><input id="w" type="tel" inputmode="numeric" maxlength="4" placeholder="—" autocomplete="off"><i>см</i></div>
+        <div class="numbox"><span>Высота</span><input id="h" type="tel" inputmode="numeric" maxlength="4" placeholder="—" autocomplete="off"><i>см</i></div>
+        <div class="numbox"><span>Глубина</span><input id="d" type="tel" inputmode="numeric" maxlength="4" placeholder="—" autocomplete="off"><i>см</i></div>
+      </div>
+      <div class="chips" style="margin-top:12px">
+        <button class="chip" id="noSize" type="button">Не знаю — замерит мастер</button>
+      </div>
+      <p class="note">Точные размеры всё равно подтвердит замерщик — здесь достаточно ориентира.</p>
+    </div>
+    <div class="foot"><button class="cta" id="next3">Далее</button></div>
+  </section>
+
+  <!-- 4. BUDGET -->
+  <section class="screen" data-s="4">
+    <div class="top">
+      <button class="backbtn" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="stepmeta" data-step></span>
+      <span class="dots" data-dots></span>
+    </div>
+    <div class="scroll">
+      <h2>Ориентировочный бюджет</h2>
+      <p class="lead">Чтобы мастер подобрал материалы и фурнитуру под вас. Ни к чему не обязывает.</p>
+      <div class="opts" id="budgetOpts"></div>
+    </div>
+    <div class="foot"><button class="cta" id="next4" disabled>Далее</button></div>
+  </section>
+
+  <!-- 5. PLACE & TIME -->
+  <section class="screen" data-s="5">
+    <div class="top">
+      <button class="backbtn" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="stepmeta" data-step></span>
+      <span class="dots" data-dots></span>
+    </div>
+    <div class="scroll">
+      <h2>Куда приехать?</h2>
+      <p class="lead">Выберите район Минска и удобное время для замера.</p>
+      <div class="chips" id="distChips"></div>
+      <h2 style="font-size:21px;margin-top:22px">Когда удобно?</h2>
+      <div class="chips" id="whenChips"></div>
+      <div class="card" style="margin-top:16px">
+        <div class="field"><label for="comment">Комментарий</label><input id="comment" type="text" maxlength="140" placeholder="Например: спальня, ниша у окна" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="foot"><button class="cta" id="next5" disabled>Далее</button></div>
+  </section>
+
+  <!-- 6. CONTACT -->
+  <section class="screen" data-s="6">
+    <div class="top">
+      <button class="backbtn" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="stepmeta" data-step></span>
+      <span class="dots" data-dots></span>
+    </div>
+    <div class="scroll">
+      <h2>Куда прислать подтверждение?</h2>
+      <p class="lead">Мастер свяжется, чтобы согласовать точное время замера.</p>
+      <div class="card">
+        <div class="field"><label for="name">Имя</label><input id="name" type="text" maxlength="40" placeholder="Как к вам обращаться" autocomplete="name"></div>
+        <div class="field"><label for="phone">Телефон</label><input id="phone" type="tel" inputmode="tel" placeholder="+375 (__) ___-__-__" autocomplete="tel"></div>
+      </div>
+      <label class="check" for="consent">
+        <input type="checkbox" id="consent">
+        <span class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span>Согласен на обработку персональных данных, чтобы со мной связались по заявке. <span class="sec-link">Демо: данные остаются на этом устройстве.</span></span>
+      </label>
+      <div class="error" id="formErr">Заполните имя и телефон и отметьте согласие.</div>
+      <p class="note">В реальном продукте заявка мгновенно приходит мастеру в Telegram — с именем, телефоном, размерами, бюджетом и фото.</p>
+    </div>
+    <div class="foot"><button class="cta" id="submitBtn">Отправить заявку</button></div>
+  </section>
+
+  <!-- 7. DONE -->
+  <section class="screen" data-s="7">
+    <div class="top">
+      <span></span>
+      <span class="stepmeta">Готово</span>
+      <span></span>
+    </div>
+    <div class="scroll">
+      <div class="donewrap" style="justify-content:flex-start;padding-top:12px">
+        <div class="okball"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h2>Заявка у мастера</h2>
+        <p class="lead" id="doneLead">Осталось согласовать время — мастер свяжется с вами в рабочее время.</p>
+        <div class="tabs">
+          <button class="tab on" data-tab="client">Ваша заявка</button>
+          <button class="tab" data-tab="owner">Что видит мастер</button>
+        </div>
+        <div class="panel on" id="panel-client">
+          <div class="sumcard" id="sumClient"></div>
+          <div class="badge-demo">● Демо-прототип · данные никуда не отправлены</div>
+        </div>
+        <div class="panel" id="panel-owner">
+          <div class="tg">
+            <div class="tghead">
+              <div class="tgava">PM</div>
+              <div class="tginfo"><b>Перфект Мебель · заявки</b><span>бот · только что</span></div>
+            </div>
+            <div class="tgbody">
+              <div class="bubble" id="tgBubble"></div>
+              <div class="tgtime">доставлено · 09:42</div>
+            </div>
+          </div>
+          <p class="foot-note">Так выглядит заявка в Telegram у владельца: имя, телефон, изделие, размеры, бюджет, район и фото. В реальном продукте — мгновенно и без ручного ввода.</p>
+        </div>
+        <button class="cta ghost" id="restartBtn" style="margin-top:14px">Собрать ещё одну заявку</button>
+      </div>
+    </div>
+    <div class="foot">
+      <div class="hint-under">Демо для <b>«Перфект Мебель»</b> · mebelzakaz.by</div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+  try {
+    if (tg) {
+      tg.ready(); tg.expand();
+      try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){}
+      try { tg.setHeaderColor && tg.setHeaderColor("#F2F2F7"); tg.setBackgroundColor && tg.setBackgroundColor("#F2F2F7"); } catch(e){}
+      try { tg.setBottomBarColor && tg.setBottomBarColor("#F2F2F7"); } catch(e){}
+      var addSafe = function(){
+        try {
+          var sa = tg.safeAreaInset || {}, csa = tg.contentSafeAreaInset || {};
+          document.documentElement.style.setProperty("--tg-top", ((sa.top||0)+(csa.top||0)) + "px");
+          document.documentElement.style.setProperty("--tg-bottom", ((sa.bottom||0)+(csa.bottom||0)) + "px");
+        } catch(e){}
+      };
+      addSafe();
+      tg.onEvent && tg.onEvent("safeAreaChanged", addSafe);
+      tg.onEvent && tg.onEvent("contentSafeAreaChanged", addSafe);
+    }
+  } catch(e){}
+  function haptic(t){
+    try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(t || "light"); } catch(e){}
+  }
+
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var app = $("#app");
+
+  var state = {
+    step: 0, maxStep: 0,
+    product: "", photoCount: 0,
+    sizes: {w:"", h:"", d:""}, noSize: false,
+    budget: "", district: "", when: "", comment: "",
+    name: "", phone: "", consent: false
+  };
+
+  var PRODUCTS = [
+    { t:"Шкаф-купе", s:"от 1 200 BYN", ic:'<rect x="4" y="3" width="16" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="7" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="17" y2="12"/>' },
+    { t:"Гардеробная", s:"под ключ", ic:'<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/><circle cx="7" cy="12" r=".6"/><circle cx="13.5" cy="12" r=".6"/>' },
+    { t:"Прихожая", s:"с зеркалом", ic:'<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="12" cy="11" r="2.4"/><line x1="4" y1="17" x2="20" y2="17"/>' },
+    { t:"Кухня", s:"на заказ", ic:'<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/><circle cx="7" cy="16" r=".7"/><circle cx="13" cy="8" r=".7"/>' },
+    { t:"Детская", s:"безопасные материалы", ic:'<path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/><line x1="4" y1="14" x2="9" y2="14"/>' },
+    { t:"Спальня", s:"кровать + шкаф", ic:'<path d="M3 18V8h18v10"/><path d="M3 14h18"/><rect x="6" y="10" width="5" height="4" rx="1"/><path d="M3 18v2M21 18v2"/>' },
+    { t:"Мебель под ключ", s:"вся квартира", ic:'<path d="M4 20V6l8-3 8 3v14"/><rect x="8" y="11" width="8" height="9" rx="1"/><line x1="8" y1="7" x2="16" y2="7"/>' },
+    { t:"Другое", s:"расскажу мастеру", ic:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .9c0 1.7-2.5 2.1-2.5 4"/><circle cx="12" cy="17.3" r=".5"/>' }
+  ];
+  var BUDGETS = [
+    { t:"До 1 500 BYN", s:"компактный шкаф или прихожая" },
+    { t:"1 500–2 500 BYN", s:"шкаф-купе, гардеробная" },
+    { t:"2 500–4 000 BYN", s:"кухня, большой проект" },
+    { t:"4 000 BYN+", s:"мебель под ключ" },
+    { t:"Пока не знаю", s:"помогите сориентироваться" },
+    { t:"Обсудить с мастером", s:"нужна консультация" }
+  ];
+  var DISTRICTS = ["Центральный","Советский","Первомайский","Партизанский","Заводской","Ленинский","Октябрьский","Московский","Фрунзенский","Минский район"];
+  var WHEN = ["Сегодня","Завтра","В выходные","В любое время"];
+
+  function renderOptions(){
+    var po = $("#prodOpts");
+    po.innerHTML = PRODUCTS.map(function(p, i){
+      return '<button type="button" class="opt" data-prod="' + i + '">' +
+        '<span class="oi"><svg viewBox="0 0 24 24">' + p.ic + '</svg></span>' +
+        '<span><span class="ot" style="display:block">' + p.t + '</span><span class="os" style="display:block">' + p.s + '</span></span>' +
+        '<span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>';
+    }).join("");
+    var bo = $("#budgetOpts");
+    bo.className = "opts"; bo.style.gridTemplateColumns = "1fr";
+    bo.innerHTML = BUDGETS.map(function(b, i){
+      return '<button type="button" class="opt" style="min-height:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;padding:14px 16px" data-budget="' + i + '">' +
+        '<span style="flex:1"><span class="ot" style="display:block">' + b.t + '</span><span class="os" style="display:block">' + b.s + '</span></span>' +
+        '<span class="tick" style="position:static;display:none;background:rgba(255,255,255,.95)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>';
+    }).join("");
+    // fix tick visibility rules for budget
+  }
+  renderOptions();
+
+  $("#distChips").innerHTML = DISTRICTS.map(function(d){ return '<button type="button" class="chip" data-dist="' + d + '">' + d + '</button>'; }).join("");
+  $("#whenChips").innerHTML = WHEN.map(function(w){ return '<button type="button" class="chip" data-when="' + w + '">' + w + '</button>'; }).join("");
+
+  function updateTicks(){
+    $$("#budgetOpts .opt").forEach(function(b){
+      var tick = b.querySelector(".tick");
+      if (tick) tick.style.display = b.classList.contains("on") ? "grid" : "none";
+    });
+  }
+
+  function updateTop(){
+    var s = state.step;
+    $$(".screen").forEach(function(el){ el.classList.toggle("active", +el.dataset.s === s); });
+    var cur = $('.screen[data-s="' + s + '"]');
+    if (cur) {
+      var stepEl = cur.querySelector("[data-step]");
+      var dotsEl = cur.querySelector("[data-dots]");
+      if (stepEl) stepEl.textContent = "Шаг " + Math.min(s, 6) + " из 6";
+      if (dotsEl) {
+        var h = "";
+        for (var i = 1; i <= 6; i++) h += '<i class="' + (i < s ? "done" : (i === s ? "on" : "")) + '"></i>';
+        dotsEl.innerHTML = h;
+      }
+      var sc = cur.querySelector(".scroll");
+      if (sc && s !== 0) sc.scrollTop = 0;
+    }
+    try { if (tg && tg.BackButton) { if (s > 0 && s < 7) tg.BackButton.show(); else tg.BackButton.hide(); } } catch(e){}
+  }
+
+  function go(n){
+    if (n < 0) n = 0;
+    if (n > 7) n = 7;
+    app.classList.toggle("back", n < state.step);
+    state.step = n;
+    if (n > state.maxStep) state.maxStep = n;
+    updateTop();
+  }
+  window.__onBack = function(){
+    haptic("light");
+    if (state.step > 0 && state.step < 7) go(state.step - 1);
+  };
+  try { if (tg && tg.onEvent) tg.onEvent("backButtonClicked", function(){ window.__onBack(); }); } catch(e){}
+
+  $$("[data-back]").forEach(function(b){ b.addEventListener("click", function(){ haptic("light"); go(state.step - 1); }); });
+  $("#startBtn").addEventListener("click", function(){ haptic("medium"); go(1); });
+
+  // 1 product
+  $("#prodOpts").addEventListener("click", function(e){
+    var b = e.target.closest("[data-prod]"); if (!b) return;
+    $$("#prodOpts .opt").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on");
+    state.product = PRODUCTS[+b.dataset.prod].t;
+    $("#next1").disabled = false;
+    haptic("light");
+    setTimeout(function(){ if (state.step === 1) go(2); }, 260);
+  });
+  $("#next1").addEventListener("click", function(){ if (state.product) go(2); });
+
+  // 2 photo
+  $("#uploadBtn").addEventListener("click", function(){ $("#photoInput").click(); });
+  $("#photoInput").addEventListener("change", function(e){
+    var files = Array.prototype.slice.call(e.target.files || []);
+    var left = 3 - state.photoCount;
+    files.slice(0, left).forEach(function(f){
+      if (!/^image\//.test(f.type)) return;
+      var rd = new FileReader();
+      rd.onload = function(ev){
+        state.photoCount++;
+        var d = document.createElement("div");
+        d.className = "thumb";
+        d.innerHTML = '<img alt="Фото" src="' + ev.target.result + '"><button type="button" aria-label="Удалить">×</button>';
+        d.querySelector("button").addEventListener("click", function(){ d.remove(); state.photoCount = Math.max(0, state.photoCount - 1); });
+        $("#thumbs").appendChild(d);
+      };
+      rd.readAsDataURL(f);
+    });
+    e.target.value = "";
+    haptic("light");
+  });
+  $("#next2").addEventListener("click", function(){ go(3); });
+  $("#skipPhoto").addEventListener("click", function(){ haptic("light"); go(3); });
+
+  // 3 sizes
+  ["w","h","d"].forEach(function(k){
+    var el = $("#" + k);
+    el.addEventListener("input", function(){
+      el.value = el.value.replace(/\D/g, "").slice(0, 4);
+      state.sizes[k] = el.value;
+    });
+  });
+  $("#noSize").addEventListener("click", function(){
+    state.noSize = !state.noSize;
+    this.classList.toggle("on", state.noSize);
+    var row = $("#numrow");
+    row.style.opacity = state.noSize ? ".4" : "1";
+    row.style.pointerEvents = state.noSize ? "none" : "auto";
+    haptic("light");
+  });
+  $("#next3").addEventListener("click", function(){ haptic("light"); go(4); });
+
+  // 4 budget
+  $("#budgetOpts").addEventListener("click", function(e){
+    var b = e.target.closest("[data-budget]"); if (!b) return;
+    $$("#budgetOpts .opt").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on");
+    state.budget = BUDGETS[+b.dataset.budget].t;
+    updateTicks();
+    $("#next4").disabled = false;
+    haptic("light");
+    setTimeout(function(){ if (state.step === 4) go(5); }, 280);
+  });
+  $("#next4").addEventListener("click", function(){ if (state.budget) go(5); });
+
+  // 5 place/time
+  $("#distChips").addEventListener("click", function(e){
+    var b = e.target.closest("[data-dist]"); if (!b) return;
+    $$("#distChips .chip").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on"); state.district = b.dataset.dist; check5(); haptic("light");
+  });
+  $("#whenChips").addEventListener("click", function(e){
+    var b = e.target.closest("[data-when]"); if (!b) return;
+    $$("#whenChips .chip").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on"); state.when = b.dataset.when; check5(); haptic("light");
+  });
+  function check5(){ $("#next5").disabled = !(state.district && state.when); }
+  $("#next5").addEventListener("click", function(){ if (state.district && state.when) go(6); });
+  $("#comment").addEventListener("input", function(){ state.comment = this.value.trim(); });
+
+  // 6 contact
+  var phone = $("#phone");
+  phone.addEventListener("focus", function(){ if (!phone.value) phone.value = "+375 "; });
+  phone.addEventListener("input", function(){
+    var d = phone.value.replace(/\D/g, "");
+    if (d.indexOf("375") !== 0) d = "375" + d; else d = d.slice(0, 12);
+    var out = "+375";
+    if (d.length > 3) out += " (" + d.slice(3, 5);
+    if (d.length >= 5) out += ") " + d.slice(5, 8);
+    if (d.length >= 8) out += "-" + d.slice(8, 10);
+    if (d.length >= 10) out += "-" + d.slice(10, 12);
+    phone.value = out;
+    state.phone = d;
+  });
+  $("#name").addEventListener("input", function(){ state.name = this.value.trim(); });
+  $("#consent").addEventListener("change", function(){ state.consent = this.checked; });
+
+  function digits() { return (state.phone || "").replace(/\D/g, ""); }
+  function fmtPhone() {
+    var d = digits();
+    if (d.length < 12) return "+375 " + d.slice(3);
+    return "+375 (" + d.slice(3,5) + ") " + d.slice(5,8) + "-" + d.slice(8,10) + "-" + d.slice(10,12);
+  }
+
+  $("#submitBtn").addEventListener("click", function(){
+    var ok = state.name.length >= 2 && digits().length >= 12 && state.consent;
+    var err = $("#formErr");
+    if (!ok) {
+      // подсветим что не так
+      if (state.name.length < 2) { err.textContent = "Напишите, как к вам обращаться."; }
+      else if (digits().length < 12) { err.textContent = "Введите телефон полностью: +375 (29) 123-45-67."; }
+      else { err.textContent = "Отметьте согласие на обработку данных."; }
+      err.classList.add("show");
+      var card = err.previousElementSibling; // check label
+      void err.offsetWidth;
+      haptic("rigid");
+      return;
+    }
+    err.classList.remove("show");
+    haptic("medium");
+    renderDone();
+    go(7);
+  });
+  $("#restartBtn").addEventListener("click", function(){
+    state.product = ""; state.photoCount = 0; state.sizes = {w:"",h:"",d:""}; state.noSize = false;
+    state.budget = ""; state.district = ""; state.when = ""; state.comment = ""; state.name = ""; state.phone = ""; state.consent = false;
+    $$(".opt.on").forEach(function(x){ x.classList.remove("on"); });
+    $$(".chip.on").forEach(function(x){ x.classList.remove("on"); });
+    $("#thumbs").innerHTML = ""; $("#comment").value = ""; $("#name").value = ""; $("#phone").value = ""; $("#consent").checked = false;
+    ["w","h","d"].forEach(function(k){ $("#" + k).value = ""; });
+    $("#numrow").style.opacity = "1"; $("#numrow").style.pointerEvents = "auto";
+    $("#next1").disabled = true; $("#next4").disabled = true; $("#next5").disabled = true;
+    updateTicks();
+    haptic("light");
+    state.step = 0; updateTop();
+  });
+
+  function sizesText(){
+    if (state.noSize || (!state.sizes.w && !state.sizes.h && !state.sizes.d)) return "Замерит мастер";
+    var parts = [];
+    if (state.sizes.w) parts.push("Ш " + state.sizes.w);
+    if (state.sizes.h) parts.push("В " + state.sizes.h);
+    if (state.sizes.d) parts.push("Г " + state.sizes.d);
+    return parts.join(" × ") + " см";
+  }
+  function renderDone(){
+    var st = sizesText();
+    var rows = [
+      ["Изделие", state.product],
+      ["Размеры", st],
+      ["Бюджет", state.budget],
+      ["Район", state.district],
+      ["Удобное время", state.when],
+      ["Имя", state.name],
+      ["Телефон", fmtPhone()]
+    ];
+    if (state.comment) rows.splice(5, 0, ["Комментарий", state.comment]);
+    if (state.photoCount) rows.splice(2, 0, ["Фото", state.photoCount + " шт."]);
+    $("#sumClient").innerHTML = rows.map(function(r){ return '<div class="srow"><span>' + r[0] + '</span><b>' + escapeHtml(r[1]) + '</b></div>'; }).join("");
+    var brow = [
+      ["Изделие", state.product, true],
+      ["Размеры", st, false],
+      ["Бюджет", state.budget, false],
+      ["Район", state.district, false],
+      ["Когда", state.when, false],
+      ["Клиент", state.name + " · " + fmtPhone(), false],
+      ["Фото", state.photoCount ? state.photoCount + " шт. (в демо не прикреплены)" : "не прикреплено", false]
+    ];
+    if (state.comment) brow.splice(5, 0, ["Комментарий", state.comment, false]);
+    $("#tgBubble").innerHTML = '<div class="bh">Новая заявка на замер</div>' + brow.map(function(r){
+      return '<div class="brow"><span>' + r[0] + '</span><b' + (r[2] ? ' class="big"' : '') + '>' + escapeHtml(r[1]) + '</b></div>';
+    }).join("") + '<div class="bact"><button type="button">Позвонить</button><button type="button" class="alt">Написать</button></div>';
+    // сброс табов
+    setTab("client");
+  }
+  function escapeHtml(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  function setTab(name){
+    $$(".tab").forEach(function(t){ t.classList.toggle("on", t.dataset.tab === name); });
+    $$(".panel").forEach(function(p){ p.classList.toggle("on", p.id === "panel-" + name); });
+  }
+  $$(".tab").forEach(function(t){ t.addEventListener("click", function(){ haptic("light"); setTab(t.dataset.tab); }); });
+
+  // initial state
+  updateTop();
+  // уведомление о демо-режиме в первом сообщении
+  console.log("Demo prototype for Perfekt Mebel — no data is sent.");
+})();
+</script>
+</body>
+</html>
